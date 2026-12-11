@@ -28,9 +28,23 @@ _LATEX_SPECIAL_RE = re.compile(
 )
 
 
+_INLINE_MATH_RE = re.compile(
+    r"\$(?:\\pm|R\^2|\\[a-zA-Z]+(?:\^\{?[0-9a-zA-Z]+\}?)?|[A-Za-z]\^[0-9a-zA-Z]+)\$"
+)
+
+
 def escape_latex(text: str) -> str:
-    """Single-pass escape of LaTeX special characters in plain text."""
-    return _LATEX_SPECIAL_RE.sub(lambda m: _LATEX_SPECIAL_MAP[m.group(0)], text)
+    """Single-pass escape of LaTeX special characters, preserving inline math like $\\pm$ or $R^2$."""
+    parts: list[str] = []
+    last = 0
+    for match in _INLINE_MATH_RE.finditer(text):
+        plain = text[last : match.start()]
+        parts.append(_LATEX_SPECIAL_RE.sub(lambda m: _LATEX_SPECIAL_MAP[m.group(0)], plain))
+        parts.append(match.group(0))
+        last = match.end()
+    tail = text[last:]
+    parts.append(_LATEX_SPECIAL_RE.sub(lambda m: _LATEX_SPECIAL_MAP[m.group(0)], tail))
+    return "".join(parts)
 
 
 def _short_url_label(url: str) -> str:
@@ -75,7 +89,7 @@ def master_resume_to_context(
     edu_ctx = [
         {
             "institution": esc(e.institution),
-            "dates": esc(e.dates.replace(" - ", " -- ")),
+            "dates": esc(e.dates).replace(" - ", r" \textendash{} "),
             "degree": esc(e.degree),
             "cgpa": esc(e.cgpa) if e.cgpa else None,
             "location": esc(e.location),
@@ -87,8 +101,8 @@ def master_resume_to_context(
     for p in master.projects[: master.selection_config.top_projects]:
         proj_ctx.append(
             {
-                "name": esc(p.name),
-                "dates": esc(p.dates.replace(" - ", " -- ")),
+                "name": esc(p.name).replace(" -- ", r" \textendash{} "),
+                "dates": esc(p.dates).replace(" - ", r" \textendash{} "),
                 "github_url": p.links.get("github"),
                 "live_demo_url": p.links.get("live_demo"),
                 "bullets": [esc(b.text) for b in p.bullets],

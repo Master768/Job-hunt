@@ -90,3 +90,28 @@ def test_render_resume_tex_preserves_layout_and_excludes_unproven_skills() -> No
     # Originals are never modified
     assert ORIG_TEX_PATH.read_text(encoding="utf-8") == orig_tex_before
     assert MASTER_PATH.read_text(encoding="utf-8") == orig_yaml_before
+
+
+def test_special_characters_and_intentional_math_escaping(tmp_path: Path) -> None:
+    raw = yaml.safe_load(MASTER_PATH.read_text(encoding="utf-8"))
+    raw["projects"][0]["bullets"][0]["text"] = (
+        r"R&D saved 95% and $5+$10 on data_pipeline in C# with {curly}, ~, ^, and \ backslash; "
+        r"kept $R^2$ and $\pm$0.25."
+    )
+    copy_yaml = tmp_path / "master_copy.yaml"
+    copy_yaml.write_text(yaml.safe_dump(raw, sort_keys=False), encoding="utf-8")
+
+    master = load_master_resume(copy_yaml)
+    rendered = render_resume_tex(master_resume_to_context(master))
+
+    assert r"R\&D" in rendered
+    assert r"95\%" in rendered
+    assert r"\$5+\$10" in rendered
+    assert r"data\_pipeline" in rendered
+    assert r"C\#" in rendered
+    assert r"\{curly\}" in rendered
+    assert r"\textasciitilde{}" in rendered
+    assert r"\textasciicircum{}" in rendered
+    assert r"\textbackslash{}" in rendered
+    assert "$R^2$" in rendered
+    assert r"$\pm$" in rendered
