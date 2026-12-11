@@ -196,6 +196,7 @@ def compile_latex_tex(
     output_dir: Path,
     stem: str = "resume",
     compiler: str = "auto",
+    docker_fallback: bool = False,
 ) -> CompileResult:
     """Validate and compile LaTeX to PDF, always returning logs rather than crashing."""
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -219,7 +220,21 @@ def compile_latex_tex(
     else:
         exe = shutil.which(compiler)
 
-    if exe is None:
+    if exe is None and docker_fallback and shutil.which("docker"):
+        cmd = [
+            "docker",
+            "run",
+            "--rm",
+            "-v",
+            f"{output_dir.resolve()}:/work",
+            "-w",
+            "/work",
+            "texlive/texlive:latest",
+            "pdflatex",
+            "-interaction=nonstopmode",
+            f"{stem}.tex",
+        ]
+    elif exe is None:
         if brace_err:
             return CompileResult(
                 success=False,
@@ -234,12 +249,12 @@ def compile_latex_tex(
                 f"Estimated lines: {est_lines} (overflow_warning={overflow_est})."
             ),
         )
-
-    cmd = (
-        [exe, str(tex_path), "--outdir", str(output_dir)]
-        if Path(exe).stem.lower() == "tectonic"
-        else [exe, "-interaction=nonstopmode", "-output-directory", str(output_dir), str(tex_path)]
-    )
+    else:
+        cmd = (
+            [exe, str(tex_path), "--outdir", str(output_dir)]
+            if Path(exe).stem.lower() == "tectonic"
+            else [exe, "-interaction=nonstopmode", "-output-directory", str(output_dir), str(tex_path)]
+        )
     try:
         proc = subprocess.run(
             cmd,

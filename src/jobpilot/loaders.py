@@ -155,7 +155,7 @@ def _strip_latex(tex: str) -> str:
         text = re.sub(r"\\(?:textbf|textit|emph|underline|texttt|small|large)\{([^}]*)\}", r"\1", text)
     # Remove remaining LaTeX commands without arguments or with simple args
     text = re.sub(r"\\[a-zA-Z]+\*?(?:\[[^\]]*\])?", " ", text)
-    text = text.replace("{", "").replace("}", "")
+    text = text.replace("{", " ").replace("}", " ")
     text = text.replace("\\&", "&").replace("\\%", "%").replace("\\_", "_")
     # Normalize whitespace per line
     cleaned_lines = [re.sub(r"\s+", " ", line).strip() for line in text.splitlines()]

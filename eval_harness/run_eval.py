@@ -45,6 +45,8 @@ class OfflineHeuristicLLM:
             return self._parse_jd(user_prompt)  # type: ignore[return-value]
         if response_model is LLMEvidenceOutput:
             return self._judge(user_prompt)  # type: ignore[return-value]
+        if response_model.__name__ == "_LLMDriftOutput":
+            return response_model.model_validate({"has_drift": False, "reason": ""})
         raise ValueError(f"Unsupported schema: {response_model}")
 
     def _parse_jd(self, prompt: str) -> ParsedJD:
