@@ -219,6 +219,14 @@ def compile_latex_tex(
     exe = None
     if compiler == "auto":
         exe = shutil.which("tectonic") or shutil.which("pdflatex")
+        if exe is None:
+            for candidate in (
+                Path.home() / "AppData/Local/Programs/MiKTeX/miktex/bin/x64/pdflatex.exe",
+                Path("C:/Program Files/MiKTeX/miktex/bin/x64/pdflatex.exe"),
+            ):
+                if candidate.exists():
+                    exe = str(candidate)
+                    break
     else:
         exe = shutil.which(compiler)
 
@@ -243,7 +251,22 @@ def compile_latex_tex(
         if Path(exe).stem.lower() == "tectonic"
         else [exe, "-interaction=nonstopmode", "-output-directory", str(output_dir), str(tex_path)]
     )
-    proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
+    try:
+        proc = subprocess.run(
+            cmd,
+            capture_output=True,
+            text=True,
+            stdin=subprocess.DEVNULL,
+            timeout=60,
+            check=False,
+        )
+    except subprocess.TimeoutExpired as exc:
+        out = (exc.stdout or "") + "\n" + (exc.stderr or "")
+        return CompileResult(
+            success=False,
+            overflow_warning=overflow_est,
+            log=f"LaTeX compiler timed out after 60s.\n{out}".strip(),
+        )
     combined_log = (proc.stdout + "\n" + proc.stderr).strip()
     pdf_path = output_dir / f"{stem}.pdf"
 
