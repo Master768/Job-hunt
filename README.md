@@ -1,0 +1,108 @@
+# JobPilot
+
+Honest, deterministic, human-in-the-loop **resume-vs-JD evaluator, tailor, 1-page LaTeX renderer, and application tracker** built in Python 3.11+.
+
+## Core Guarantees
+1. **No Fabrication:** Outputs may only use facts in `master_resume.yaml`. Skills marked `needs_evidence: true` are never added to tailored resumes and are reported as gaps.
+2. **Human-in-the-Loop:** LangGraph approval gates pause before export (Gate A: review PDF, selection report, and `diff.txt`) and before marking an application `Applied` (Gate B). Nothing is ever auto-submitted or auto-emailed.
+3. **Deterministic Scoring:** Scores are computed in pure Python from `config/scoring.yaml` (`45 / 15 / 25 / 15`). LLMs only extract JD structure and verify evidence quotes (rejected if not an exact substring of the resume), with SQLite response caching.
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+    JD["JD (Text / URL)"] --> Parse["1. JD Parser (Pydantic + Cache)"]
+    MR["master_resume.yaml"] --> Eval["2. Matchers & Evidence Judge"]
+    Parse --> Eval
+    Eval --> Score["3. Pure-Python Scorer (45/15/25/15)"]
+    Score -->|"< 1/3 must-haves or low score"| Skip["Verdict: skip (Stop)"]
+    Score -->|"apply / tailor first"| Select["4. Selection Engine (Top 3 Diverse)"]
+    Select --> Verify["5. Two-Layer Verifier (Programmatic + Drift)"]
+    Verify -->|"export_blocked=false"| Render["6. Jinja2 + LaTeX 1-Page Renderer"]
+    Render --> GateA["Gate A: Review PDF & Diff"]
+    GateA --> GateB["Gate B: Manual Submit -> Log to Excel"]
+```
+
+---
+
+## Setup
+
+### Windows (Local Development)
+1. **Python 3.11+ & `uv`**:
+   ```powershell
+   $env:UV_LINK_MODE = "copy"
+   uv sync --extra dev
+   ```
+2. **LaTeX (`pdflatex` or `tectonic`)**:
+   - Install **MiKTeX** (`winget install MiKTeX.MiKTeX`) or **Tectonic** (`winget install Tectonic.Tectonic`).
+   - Run `pdflatex --enable-installer -interaction=nonstopmode Ravindran_resume.tex` once so MiKTeX installs `cmap`, `mathptmx`, `geometry`, `enumitem`, and `hyperref`.
+3. **LLM API Key** (for live LLM mode; optional for offline tests/demo):
+   ```powershell
+   $env:OPENAI_API_KEY = "sk-..."
+   $env:JOBPILOT_LLM_MODEL = "openai/gpt-4o-mini"
+   ```
+
+### Docker & Cloud Run
+See [docs/deployment.md](docs/deployment.md) and [Dockerfile](Dockerfile) (`python:3.11-slim` + TeX Live, no secrets baked into the image, `--min-instances 0` scale-to-zero).
+
+---
+
+## Usage
+
+### Task Runner (`tasks.ps1`)
+```powershell
+.\tasks.ps1 lint     # ruff check
+.\tasks.ps1 test     # pytest -v (52 tests)
+.\tasks.ps1 eval     # 25-JD offline evaluation harness
+.\tasks.ps1 demo     # end-to-end demo on data/jds/jd_01.txt
+.\tasks.ps1 api      # FastAPI server on :8000
+.\tasks.ps1 ui       # Streamlit UI
+.\tasks.ps1 mcp      # FastMCP stdio server
+```
+
+### CLI & API Examples
+```powershell
+# Evaluate resume vs JD
+.venv\Scripts\python.exe -m jobpilot.evaluate --resume master_resume.yaml --jd data/jds/jd_01.txt
+
+# FastAPI endpoints: POST /evaluate, POST /tailor, POST /applications, GET /applications, PATCH /applications/status
+.venv\Scripts\uvicorn.exe jobpilot.api:app --reload
+```
+MCP tool schemas are documented in [docs/mcp_tools.md](docs/mcp_tools.md) with sample client config in [config/mcp_servers.example.json](config/mcp_servers.example.json).
+
+---
+
+## Measured Results
+
+### 1. 25-JD Evaluation Harness (`data/jds/`, `master_resume.yaml`, offline mode)
+- **Spearman correlation** (score vs. hand label): `0.5647`
+- **Pearson correlation** (score vs. hand label): `0.7078`
+
+| Actual \ Predicted | `apply` | `tailor first` | `skip` |
+| --- | ---: | ---: | ---: |
+| **`strong` (4)** | 0 | 2 | 2 |
+| **`medium` (6)** | 0 | 0 | 6 |
+| **`weak` (15)** | 0 | 0 | 15 |
+
+*(Live LLM + `sentence-transformers` mode captures semantic equivalences beyond the offline exact-keyword stub; data-driven threshold midpoints are reported without auto-tuning `config/scoring.yaml`.)*
+
+### 2. Keyword Coverage Before vs. After Tailoring (25 Real JDs)
+- **Before (full `master_resume.yaml`):** `19.4%` average JD skill coverage
+- **After (1-page tailored selection):** `19.4%` average JD skill coverage (`0%` verified keyword loss; `0` unproven skills fabricated)
+
+### 3. Verifier Red-Team Catch Rate (`tests/test_verifier.py`)
+- **Programmatic fake-claim injections** (made-up tool, inflated metric, unproven skill, fake project/employer, fabricated summary metric): **5 / 5 caught (100%)**
+- **LLM meaning-drift check** (`"tested"` → `"deployed"`): **1 / 1 caught (100%)**
+
+### 4. Latency & Cost per Application
+- **Offline matching + selection:** `~0.014s` per JD; MiKTeX `pdflatex` render: `~2–4s` per PDF.
+- **Live LLM mode:** `1` JD parse call + `N` cached evidence-judge calls (`0` repeat cost on cached inputs via `.jobpilot_cache/llm_cache.sqlite`).
+
+---
+
+## Known Limitations
+- Offline harness mode uses exact keyword/alias matching and trigram embeddings, under-scoring semantic equivalents compared to live LLM + `sentence-transformers`.
+- `master_resume.yaml` currently has `16` skills marked `needs_evidence: true`; linking real project evidence for those skills will raise recall on matching JDs.
+- `ExcelApplicationTracker` stores rows in a local `.xlsx` file; swap behind `ApplicationTracker` for multi-user or cloud-hosted deployments.
