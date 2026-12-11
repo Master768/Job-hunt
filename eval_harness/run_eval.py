@@ -49,6 +49,8 @@ class OfflineHeuristicLLM:
             return response_model.model_validate({"has_drift": False, "reason": ""})
         if response_model.__name__ == "_LLMSummaryOutput":
             return response_model.model_validate({"summary": ""})
+        if response_model.__name__ == "_LLMDraftOutput":
+            return response_model.model_validate({"subject": "", "body": ""})
         raise ValueError(f"Unsupported schema: {response_model}")
 
     def _parse_jd(self, prompt: str) -> ParsedJD:
