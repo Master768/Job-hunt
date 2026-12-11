@@ -1,5 +1,0 @@
-Title: Senior AI Engineer
-Seniority: senior
-Must-have: Python, RAG, FastAPI, PostgreSQL
-Nice-to-have: Docker, Kubernetes
-Responsibilities: Build production RAG pipeline; Deploy LLM inference services

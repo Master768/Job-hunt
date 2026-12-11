@@ -1,5 +1,0 @@
-Title: Senior Python Engineer
-Seniority: senior
-Must-have: Python, FastAPI, PostgreSQL, Docker
-Nice-to-have: Kubernetes, CI/CD
-Responsibilities: Designed REST APIs in Python; Automated integration testing

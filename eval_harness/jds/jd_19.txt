@@ -1,5 +1,0 @@
-Title: Principal Java Distributed Systems
-Seniority: principal
-Must-have: Java, Spring Boot, Kafka, Cassandra
-Nice-to-have: Scala, Flink
-Responsibilities: Architect low-latency Java microservices; Tune Cassandra clusters

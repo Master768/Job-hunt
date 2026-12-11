@@ -1,5 +1,0 @@
-Title: Junior Salesforce Developer
-Seniority: junior
-Must-have: Apex, Visualforce, SOQL, Lightning
-Nice-to-have: JavaScript
-Responsibilities: Customize Salesforce CRM; Write Apex triggers

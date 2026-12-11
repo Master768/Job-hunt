@@ -1,5 +1,0 @@
-Title: Backend Engineer (Search)
-Seniority: mid
-Must-have: Python, Elasticsearch, Kafka, PostgreSQL
-Nice-to-have: FastAPI, Kubernetes
-Responsibilities: Build search indexing with Elasticsearch; Consume Kafka streams

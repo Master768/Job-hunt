@@ -1,5 +1,0 @@
-Title: Principal iOS Engineer
-Seniority: principal
-Must-have: Swift, SwiftUI, Objective-C, Xcode
-Nice-to-have: Metal, CoreData
-Responsibilities: Architect iOS mobile apps; Optimize UIKit rendering

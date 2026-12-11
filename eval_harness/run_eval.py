@@ -189,21 +189,12 @@ def run_eval(
 
 def main() -> int:
     root = Path(__file__).resolve().parents[1]
-    base = Path(__file__).resolve().parent
     default_labels = root / "data" / "labels.csv"
     default_jds = root / "data" / "jds"
     parser = argparse.ArgumentParser(description="Run JobPilot JD evaluation harness.")
-    parser.add_argument("--resume", type=Path, default=base / "sample_resume.yaml")
-    parser.add_argument(
-        "--labels",
-        type=Path,
-        default=default_labels if default_labels.exists() else base / "labels.csv",
-    )
-    parser.add_argument(
-        "--jds-dir",
-        type=Path,
-        default=default_jds if default_jds.exists() else base / "jds",
-    )
+    parser.add_argument("--resume", type=Path, default=root / "master_resume.yaml")
+    parser.add_argument("--labels", type=Path, default=default_labels)
+    parser.add_argument("--jds-dir", type=Path, default=default_jds)
     parser.add_argument("--offline", action="store_true", help="Use deterministic offline stubs.")
     args = parser.parse_args()
     return run_eval(args.resume, args.labels, args.jds_dir, offline=args.offline)

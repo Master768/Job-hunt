@@ -1,5 +1,0 @@
-Title: Staff ML Platform Engineer
-Seniority: staff
-Must-have: Python, Kubernetes, Docker, PyTorch
-Nice-to-have: AWS, PostgreSQL
-Responsibilities: Deploy LLM inference services on Kubernetes; Automated CI/CD on AWS

@@ -1,5 +1,0 @@
-Title: Cloud Infrastructure Engineer
-Seniority: senior
-Must-have: AWS, GCP, Kubernetes, Helm
-Nice-to-have: Python, CI/CD
-Responsibilities: Manage multi-cloud clusters; Automate Helm charts

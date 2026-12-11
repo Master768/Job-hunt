@@ -1,5 +1,0 @@
-Title: AI Product Engineer
-Seniority: mid
-Must-have: Python, Next.js, RAG, Redis
-Nice-to-have: TypeScript, Docker
-Responsibilities: Build Next.js UI; Integrate RAG endpoints
