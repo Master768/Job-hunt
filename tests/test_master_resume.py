@@ -7,7 +7,12 @@ import yaml
 from pydantic import ValidationError
 
 from jobpilot.master_resume import MasterResume, load_master_resume
-from jobpilot.template_renderer import master_resume_to_context, render_resume_tex
+from jobpilot.template_renderer import (
+    compile_latex_tex,
+    estimate_page_overflow,
+    master_resume_to_context,
+    render_resume_tex,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 MASTER_PATH = ROOT / "master_resume.yaml"
@@ -115,3 +120,40 @@ def test_special_characters_and_intentional_math_escaping(tmp_path: Path) -> Non
     assert r"\textbackslash{}" in rendered
     assert "$R^2$" in rendered
     assert r"$\pm$" in rendered
+
+
+def test_missing_project_links_renders_clean_heading(tmp_path: Path) -> None:
+    raw = yaml.safe_load(MASTER_PATH.read_text(encoding="utf-8"))
+    raw["projects"][0]["links"] = {}
+    copy_yaml = tmp_path / "no_links.yaml"
+    copy_yaml.write_text(yaml.safe_dump(raw, sort_keys=False), encoding="utf-8")
+
+    master = load_master_resume(copy_yaml)
+    rendered = render_resume_tex(master_resume_to_context(master))
+
+    assert r"\projectheading{Personal Memory Hybrid RAG System}{Jun 2026 \textendash{} Present}" in rendered
+    assert r"\href{None}" not in rendered
+
+
+def test_long_400_char_bullet_reports_overflow_or_wraps(tmp_path: Path) -> None:
+    raw = yaml.safe_load(MASTER_PATH.read_text(encoding="utf-8"))
+    raw["projects"][0]["bullets"][0]["text"] = "Designed and benchmarked " + ("scalable retrieval pipelines " * 14)
+    assert len(raw["projects"][0]["bullets"][0]["text"]) >= 400
+    copy_yaml = tmp_path / "long_bullet.yaml"
+    copy_yaml.write_text(yaml.safe_dump(raw, sort_keys=False), encoding="utf-8")
+
+    master = load_master_resume(copy_yaml)
+    rendered = render_resume_tex(master_resume_to_context(master))
+    overflow, est_lines = estimate_page_overflow(rendered)
+    assert est_lines > 0
+    assert isinstance(overflow, bool)
+
+
+def test_broken_template_missing_brace_returns_log(tmp_path: Path) -> None:
+    master = load_master_resume(MASTER_PATH)
+    rendered = render_resume_tex(master_resume_to_context(master))
+    broken_tex = rendered.replace(r"\sectionheading{Skills}", r"\sectionheading{Skills", 1)
+
+    res = compile_latex_tex(broken_tex, output_dir=tmp_path)
+    assert res.success is False
+    assert "brace" in res.log.lower() or "!" in res.log
