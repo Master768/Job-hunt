@@ -1,0 +1,25 @@
+{
+  "mcpServers": {
+    "jobpilot": {
+      "command": ".venv/Scripts/python.exe",
+      "args": ["-m", "jobpilot.mcp_server"],
+      "env": {
+        "JOBPILOT_LLM_MODEL": "openai/gpt-4o-mini"
+      }
+    },
+    "filesystem": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "."]
+    },
+    "google-sheets": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-gdrive"],
+      "comment": "Optional tracker backend replacing ExcelApplicationTracker; credentials via env/OAuth only."
+    },
+    "gmail-drafts-only": {
+      "command": "npx",
+      "args": ["-y", "@gongrzhe/server-gmail-autoauth-mcp"],
+      "comment": "Drafts only (create_draft); never configure auto-send."
+    }
+  }
+}
