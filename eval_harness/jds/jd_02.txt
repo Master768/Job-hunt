@@ -1,0 +1,5 @@
+Title: Senior Backend & LLM Engineer
+Seniority: senior
+Must-have: Python, Large Language Models, FastAPI, AWS
+Nice-to-have: PyTorch, CI/CD
+Responsibilities: Design REST APIs in Python; Deploy LLM inference services on Kubernetes

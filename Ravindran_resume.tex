@@ -1,0 +1,106 @@
+\documentclass[10pt]{article}
+\usepackage{cmap}
+\pdfgentounicode=1
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{mathptmx}
+\usepackage[letterpaper,top=0.62in,bottom=0.62in,left=0.65in,right=0.65in]{geometry}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\setlength{\tabcolsep}{0pt}
+\urlstyle{same}
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+\emergencystretch=2em
+
+\newcommand{\sectionheading}[1]{%
+  \vspace{0.78em}%
+  {\large\bfseries #1}\par\vspace{0.10em}%
+  \hrule height 0.35pt\vspace{0.38em}%
+}
+
+\newcommand{\skillitem}[2]{%
+  \item \textbf{#1:} #2
+}
+
+\newcommand{\projectheading}[2]{%
+  \vspace{0.22em}%
+  \textbf{#1}\hfill #2\par\vspace{0.18em}%
+}
+
+\newcommand{\educationentry}[4]{%
+  \textbf{#1}\hfill #2\par
+  #3\hfill #4\par
+  \vspace{0.28em}%
+}
+
+\begin{document}
+\fontsize{10.5}{12.5}\selectfont
+
+\begin{tabular*}{\textwidth}{@{}l@{\extracolsep{\fill}}r@{}}
+{\LARGE\bfseries Ravindran A} & \href{mailto:ravindran1245@outlook.com}{ravindran1245@outlook.com} \\
+AI/ML Engineer & +91 8217561571 \\
+& \href{https://www.linkedin.com/in/ravindran-a-892377248}{linkedin.com/in/ravindran-a-892377248} \\
+& \href{https://github.com/Master768/}{github.com/Master768} \\
+& \href{https://portfolio-3lae.netlify.app/}{portfolio-3lae.netlify.app}
+\end{tabular*}
+
+\sectionheading{Professional Summary}
+AI/ML Engineer and M.Sc. Data Science student (VIT, graduating May 2027) who has built hybrid Retrieval-Augmented Generation (RAG) systems, machine learning models, and end-to-end data pipelines. Built retrieval pipelines combining dense and BM25 search, rank fusion, and cross-encoder reranking on Qdrant, served through secured FastAPI backends. Built predictive and explainable ML models for behavioral analytics. Seeking AI/ML engineering roles.
+
+\sectionheading{Education}
+\educationentry{Vellore Institute of Technology}{Jun 2025 \textendash{} May 2027}{Master of Science in Data Science \textbar{} CGPA: 7.66}{Chennai, India}
+\educationentry{Nrupathunga University}{Oct 2021 \textendash{} Aug 2024}{Bachelor of Computer Applications \textbar{} CGPA: 8.30}{Bangalore, India}
+
+\sectionheading{Projects}
+\projectheading{Personal Memory Hybrid RAG System \textbar{} \href{https://github.com/Master768/Personal-Memory-RAG-System}{GitHub}}{Jun 2026 \textendash{} Present}
+\begin{itemize}[leftmargin=1.18em,label=\textbullet,itemsep=0.12em,topsep=0.12em,parsep=0pt,partopsep=0pt]
+  \item Achieved 96.7\% retrieval/answer accuracy on 30 queries and 100\% on 9 temporal benchmarks across 58.8K messages using Qdrant dense+BM25 retrieval, RRF fusion, CrossEncoder reranking, and temporal routing.
+  \item Reduced warm-query latency 63\%--82\% (7.74 s to 2.89 s reranked; 1.41 s without) via model prewarming, pooled HTTP/TLS connections, and candidate-pool tuning.
+  \item Consolidated FAISS/Chroma into Qdrant; passed 14/14 security and RAG tests with HttpOnly HMAC auth, RBAC, rate limits, CSP/CORS, and PII redaction.
+  \item Built a self-hosted FastAPI/Chart.js dashboard for 5,052 session chunks, with OpenRouter synthesis, decoupled frontend assets, and JSON audit logs.
+\end{itemize}
+
+% ---------------------------------------------------------------------------
+% INDIAN AGREEMENT ANALYZER: uncomment ONLY when the core pipeline works.
+% Replace every [bracket] with a real number, and delete any bullet you have
+% not finished. To swap it in for ARIA, comment out the ARIA block below.
+% ---------------------------------------------------------------------------
+% \projectheading{Indian Agreement Analyzer (Legal RAG) \textbar{} \href{https://github.com/Master768/REPO-NAME}{GitHub} \textbar{} \href{https://LIVE-DEMO-URL}{Live Demo}}{Dec 2026 \textendash{} Present}
+% \begin{itemize}[leftmargin=1.18em,label=\textbullet,itemsep=0.12em,topsep=0.12em,parsep=0pt,partopsep=0pt]
+%   \item Built a clause-level analyzer for [rental / employment] agreements that flags risky clauses and explains them in plain language, citing the relevant section of Indian law.
+%   \item Indexed [N] sections from [Indian Contract Act, 1872; ...] into a retrieval pipeline, linking every flagged clause to its source provision.
+%   \item Fine-tuned [model] with QLoRA on [N] labeled clauses, reaching [X]\% macro-F1 versus [Y]\% for the base model and [Z]\% for [API model].
+%   \item Evaluated on [N] hand-labeled clauses: [X]\% citation accuracy and [Y]\% hallucination rate.
+%   \item Deployed with FastAPI on Google Cloud Run with [latency] median response time.
+% \end{itemize}
+
+\projectheading{ARIA: Autonomous Research Intelligence for Analytics \textbar{} \href{https://github.com/Master768/ARIA}{GitHub}}{May 2026 \textendash{} Jun 2026}
+\begin{itemize}[leftmargin=1.18em,label=\textbullet,itemsep=0.12em,topsep=0.12em,parsep=0pt,partopsep=0pt]
+  \item Built a Python/DuckDB BYOA framework with 8 agent personas and adversarial peer review, removing LLM API dependencies and keeping the server footprint under 40 MB across 4 packages.
+  \item Achieved 0.2562 holdout RMSE, with 75.4\% of predictions within $\pm$0.25 stars, across 1,465 Amazon products using leak-free ML, Bayesian Optuna tuning, and TreeSHAP audits.
+  \item Audited 205 MongoDB Atlas records using CTE-driven DuckDB SQL and Parquet/CSV extraction, surfacing cohort productivity (81.4/100) and burnout clusters.
+  \item Automated executive reporting in one run, generating publication-grade 300-DPI DOCX reports with custom-styled tables and callouts.
+\end{itemize}
+
+\projectheading{Pulse.ai \textendash{} Predictive Personal Analytics \& Performance Engine \textbar{} \href{https://pulse-delta-sandy.vercel.app/}{Live Demo} \textbar{} \href{https://github.com/Master768/Pulse}{GitHub}}{Feb 2026 \textendash{} Jun 2026}
+\begin{itemize}[leftmargin=1.18em,label=\textbullet,itemsep=0.12em,topsep=0.12em,parsep=0pt,partopsep=0pt]
+  \item Built a three-model ML ensemble on 100,000 lifestyle logs across 500 profiles using Python, Pandas, and Scikit-learn: productivity regression from 13+ features (0.9766 $R^2$, 3.52 RMSE) and burnout-risk classification (95\% accuracy, 0.92 macro F1 on 20,000 test logs).
+  \item Built a K-Means Persona Engine with four behavioral profiles and guardrails for sleep deprivation and high stress.
+  \item Developed an XAI feature-attribution explainer and serialized scaling, encoding, and model pipelines for deployment.
+\end{itemize}
+
+\sectionheading{Skills}
+\begin{itemize}[leftmargin=1.18em,label=\textbullet,itemsep=0.12em,topsep=0.12em,parsep=0pt,partopsep=0pt]
+  \skillitem{Programming}{Python, SQL}
+  \skillitem{LLM \& RAG}{Retrieval-Augmented Generation (RAG), Hybrid Retrieval (Dense + BM25), RRF Fusion, CrossEncoder Reranking, Qdrant, LangChain, Prompt Engineering, Retrieval Evaluation}
+  \skillitem{Machine Learning}{Scikit-learn, XGBoost, Random Forest, Optuna, SHAP, Explainable AI, Deep Learning (LSTM, TCN), NLP, Time Series Forecasting, Model Evaluation}
+  \skillitem{Backend \& Databases}{FastAPI, REST APIs, Redis, PostgreSQL, MySQL, DuckDB, Git}
+  \skillitem{Data \& Analytics}{Pandas, NumPy, Data Pipelines, ETL, Web Scraping (BeautifulSoup), Streamlit, Power BI, Tableau}
+\end{itemize}
+
+\end{document}

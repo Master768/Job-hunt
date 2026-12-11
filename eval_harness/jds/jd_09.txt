@@ -1,0 +1,5 @@
+Title: Fullstack AI Engineer
+Seniority: mid
+Must-have: TypeScript, React, Python, FastAPI
+Nice-to-have: Docker, GraphQL
+Responsibilities: Build React frontend; Design REST APIs in Python

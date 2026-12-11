@@ -1,0 +1,19 @@
+weights:
+  must_haves: 45.0
+  nice_to_haves: 15.0
+  project_relevance: 25.0
+  level_fit: 15.0
+
+requirement_weights:
+  must_have: 1.0
+  preferred_or_basic: 0.5
+
+scaling:
+  floor: 0.5
+  slope: 0.5
+  hard_skip_must_have_coverage: 0.3333
+
+thresholds:
+  semantic_present_not_shown: 0.45
+  verdict_apply: 75.0
+  verdict_tailor_first: 50.0

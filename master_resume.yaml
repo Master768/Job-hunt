@@ -1,0 +1,195 @@
+# master_resume.yaml
+# Source: Ravindran_resume.tex (current version). Bullet text is copied from the resume.
+# Tags, ids and evidence links were added to support selection by the agents.
+# RULES FOR THE AGENTS: never add a skill, number, tool or claim that is not in this file.
+# Items marked "needs_evidence: true" or "TODO" must be resolved by the owner before use.
+
+profile:
+  name: Ravindran A
+  email: ravindran1245@outlook.com
+  phone: "+91 8217561571"
+  links:
+    linkedin: https://www.linkedin.com/in/ravindran-a-892377248
+    github: https://github.com/Master768/
+    portfolio: https://portfolio-3lae.netlify.app/
+  title_options:
+    - AI/ML Engineer
+    # TODO: add other titles you are comfortable using, e.g. "AI Evaluation Engineer", "Data Scientist"
+
+summary_facts:   # the ONLY facts the summary agent may use
+  - id: f_education
+    text: "M.Sc. Data Science student at VIT, graduating May 2027"
+    tags: [education, student]
+  - id: f_hybrid_rag
+    text: "built a hybrid RAG system with Qdrant dense+BM25 retrieval, RRF fusion, and CrossEncoder reranking"
+    tags: [rag, retrieval, qdrant]
+  - id: f_rag_eval
+    text: "evaluated retrieval with a 30-query set and 9 temporal benchmarks (96.7% and 100% accuracy) and passed 14/14 security and RAG tests"
+    tags: [evaluation, benchmarks, testing, accuracy]
+  - id: f_fastapi_security
+    text: "built secured FastAPI services with HMAC auth, RBAC, rate limits, and PII redaction"
+    tags: [fastapi, backend, security]
+  - id: f_ml_xai
+    text: "built ML models with explainability (XAI) on 100,000 lifestyle logs"
+    tags: [ml, xai, scikit-learn]
+  - id: f_aria
+    text: "built a DuckDB analytics framework with agent personas, Optuna tuning, and TreeSHAP audits"
+    tags: [agents, duckdb, analytics, optuna, shap]
+
+education:
+  - id: vit
+    institution: Vellore Institute of Technology
+    degree: Master of Science in Data Science
+    cgpa: "7.66"
+    dates: "Jun 2025 - May 2027"
+    location: Chennai, India
+  - id: nrupathunga
+    institution: Nrupathunga University
+    degree: Bachelor of Computer Applications
+    cgpa: "8.30"
+    dates: "Oct 2021 - Aug 2024"
+    location: Bangalore, India
+
+projects:
+  - id: personal_rag
+    name: Personal Memory Hybrid RAG System
+    dates: "Jun 2026 - Present"
+    links:
+      github: https://github.com/Master768/Personal-Memory-RAG-System
+    tags: [rag, retrieval, evaluation, benchmarks, fastapi, security, latency, qdrant, reranking, dashboard]
+    skills_demonstrated: [RAG, Hybrid Retrieval, RRF Fusion, CrossEncoder Reranking, Qdrant, FastAPI, Retrieval Evaluation]
+    bullets:
+      - id: rag_eval
+        text: "Achieved 96.7% retrieval/answer accuracy on 30 queries and 100% on 9 temporal benchmarks across 58.8K messages using Qdrant dense+BM25 retrieval, RRF fusion, CrossEncoder reranking, and temporal routing."
+        tags: [evaluation, benchmarks, accuracy, rag, retrieval, qdrant, reranking]
+        metrics: ["96.7%", "30 queries", "100%", "9 temporal benchmarks", "58.8K messages"]
+        tools: [Qdrant, BM25, RRF, CrossEncoder]
+      - id: rag_latency
+        text: "Reduced warm-query latency 63%--82% (7.74 s to 2.89 s reranked; 1.41 s without) via model prewarming, pooled HTTP/TLS connections, and candidate-pool tuning."
+        tags: [latency, performance, optimization, reranking]
+        metrics: ["63%--82%", "7.74 s", "2.89 s", "1.41 s"]
+        tools: []
+      - id: rag_security
+        text: "Consolidated FAISS/Chroma into Qdrant; passed 14/14 security and RAG tests with HttpOnly HMAC auth, RBAC, rate limits, CSP/CORS, and PII redaction."
+        tags: [security, testing, qdrant, auth, rbac, pii, fastapi]
+        metrics: ["14/14 tests"]
+        tools: [FAISS, Chroma, Qdrant]
+      - id: rag_dashboard
+        text: "Built a self-hosted FastAPI/Chart.js dashboard for 5,052 session chunks, with OpenRouter synthesis, decoupled frontend assets, and JSON audit logs."
+        tags: [fastapi, dashboard, llm, logging, backend]
+        metrics: ["5,052 session chunks"]
+        tools: [FastAPI, Chart.js, OpenRouter]
+
+  - id: aria
+    name: "ARIA: Autonomous Research Intelligence for Analytics"
+    dates: "May 2026 - Jun 2026"
+    links:
+      github: https://github.com/Master768/ARIA
+    tags: [agents, multi-agent, analytics, ml, duckdb, optuna, shap, reporting, sql, data-pipeline]
+    skills_demonstrated: [DuckDB, Optuna, SHAP, SQL, Data Pipelines, Explainable AI]
+    bullets:
+      - id: aria_framework
+        text: "Built a Python/DuckDB BYOA framework with 8 agent personas and adversarial peer review, removing LLM API dependencies and keeping the server footprint under 40 MB across 4 packages."
+        tags: [agents, multi-agent, peer-review, duckdb, framework]
+        metrics: ["8 agent personas", "under 40 MB", "4 packages"]
+        tools: [Python, DuckDB]
+      - id: aria_ml
+        text: "Achieved 0.2562 holdout RMSE, with 75.4% of predictions within $\\pm$0.25 stars, across 1,465 Amazon products using leak-free ML, Bayesian Optuna tuning, and TreeSHAP audits."
+        tags: [ml, rmse, optuna, shap, xai, tuning, evaluation]
+        metrics: ["0.2562 RMSE", "75.4%", "1,465 products"]
+        tools: [Optuna, TreeSHAP]
+      - id: aria_sql
+        text: "Audited 205 MongoDB Atlas records using CTE-driven DuckDB SQL and Parquet/CSV extraction, surfacing cohort productivity (81.4/100) and burnout clusters."
+        tags: [sql, duckdb, data-pipeline, analytics, mongodb, etl]
+        metrics: ["205 records", "81.4/100"]
+        tools: [MongoDB Atlas, DuckDB, Parquet]
+      - id: aria_reporting
+        text: "Automated executive reporting in one run, generating publication-grade 300-DPI DOCX reports with custom-styled tables and callouts."
+        tags: [reporting, automation, docx]
+        metrics: ["300-DPI"]
+        tools: [DOCX]
+
+  - id: pulse
+    name: "Pulse.ai -- Predictive Personal Analytics & Performance Engine"
+    dates: "Feb 2026 - Jun 2026"
+    links:
+      live_demo: https://pulse-delta-sandy.vercel.app/
+      github: https://github.com/Master768/Pulse
+    data_type: unknown   # TODO: state whether the 100,000 logs are real or synthetic
+    tags: [ml, regression, classification, ensemble, xai, clustering, scikit-learn, pandas]
+    skills_demonstrated: [Scikit-learn, Pandas, Explainable AI, Model Evaluation]
+    bullets:
+      - id: pulse_data
+        text: "Processed 100,000 lifestyle logs across 500 profiles and built a three-model ML ensemble using Python, Pandas, and Scikit-learn."
+        tags: [ml, ensemble, pandas, scikit-learn, data-processing]
+        metrics: ["100,000 logs", "500 profiles", "three-model ensemble"]
+        tools: [Python, Pandas, Scikit-learn]
+      - id: pulse_regression
+        text: "Predicted productivity from 13+ features with linear regression, achieving a 0.9766 $R^2$ score and 3.52 RMSE."
+        tags: [regression, ml, evaluation, rmse]
+        metrics: ["0.9766 R^2", "3.52 RMSE", "13+ features"]
+        tools: []
+      - id: pulse_classification
+        text: "Classified burnout risk across 20,000 test logs with 95% accuracy and a 0.92 macro F1-score."
+        tags: [classification, ml, evaluation, f1, accuracy]
+        metrics: ["95% accuracy", "0.92 macro F1", "20,000 test logs"]
+        tools: []
+      - id: pulse_kmeans
+        text: "Built a K-Means Persona Engine with four behavioral profiles and guardrails for sleep deprivation and high stress."
+        tags: [clustering, kmeans, guardrails, ml]
+        metrics: ["four behavioral profiles"]
+        tools: [K-Means]
+      - id: pulse_xai
+        text: "Developed an XAI feature-attribution explainer and serialized scaling, encoding, and model pipelines into .pkl files."
+        tags: [xai, explainability, pipelines, ml]
+        metrics: []
+        tools: [pickle]
+
+skills:
+  # evidence = project ids that prove the skill. needs_evidence: true means no project in
+  # this file proves it yet. Add evidence (e.g. link a project or add a new one) or remove it.
+  - {name: Python, category: Programming, tags: [python], evidence: [personal_rag, aria, pulse]}
+  - {name: SQL, category: Programming, tags: [sql], evidence: [aria]}
+
+  - {name: Retrieval-Augmented Generation (RAG), category: "LLM & RAG", tags: [rag], evidence: [personal_rag]}
+  - {name: Hybrid Retrieval (Dense + BM25), category: "LLM & RAG", tags: [rag, retrieval], evidence: [personal_rag]}
+  - {name: RRF Fusion, category: "LLM & RAG", tags: [retrieval], evidence: [personal_rag]}
+  - {name: CrossEncoder Reranking, category: "LLM & RAG", tags: [reranking, retrieval], evidence: [personal_rag]}
+  - {name: Qdrant, category: "LLM & RAG", tags: [vector-db, qdrant], evidence: [personal_rag]}
+  - {name: Retrieval Evaluation, category: "LLM & RAG", tags: [evaluation, benchmarks], evidence: [personal_rag]}
+  - {name: LangChain, category: "LLM & RAG", tags: [llm, rag], evidence: [], needs_evidence: true}
+  - {name: Prompt Engineering, category: "LLM & RAG", tags: [llm, prompting], evidence: [], needs_evidence: true}
+
+  - {name: Scikit-learn, category: Machine Learning, tags: [ml], evidence: [pulse]}
+  - {name: Optuna, category: Machine Learning, tags: [tuning, ml], evidence: [aria]}
+  - {name: SHAP, category: Machine Learning, tags: [xai], evidence: [aria]}
+  - {name: Explainable AI, category: Machine Learning, tags: [xai], evidence: [aria, pulse]}
+  - {name: Model Evaluation, category: Machine Learning, tags: [evaluation, ml], evidence: [aria, pulse]}
+  - {name: XGBoost, category: Machine Learning, tags: [ml], evidence: [], needs_evidence: true}
+  - {name: Random Forest, category: Machine Learning, tags: [ml], evidence: [], needs_evidence: true}
+  - {name: "Deep Learning (LSTM, TCN)", category: Machine Learning, tags: [deep-learning, time-series], evidence: [], needs_evidence: true}
+  - {name: NLP, category: Machine Learning, tags: [nlp], evidence: [], needs_evidence: true}
+  - {name: Time Series Forecasting, category: Machine Learning, tags: [time-series], evidence: [], needs_evidence: true}
+
+  - {name: FastAPI, category: "Backend & Databases", tags: [backend, api], evidence: [personal_rag]}
+  - {name: REST APIs, category: "Backend & Databases", tags: [backend, api], evidence: [personal_rag]}
+  - {name: DuckDB, category: "Backend & Databases", tags: [sql, analytics], evidence: [aria]}
+  - {name: Redis, category: "Backend & Databases", tags: [backend], evidence: [], needs_evidence: true}
+  - {name: PostgreSQL, category: "Backend & Databases", tags: [sql, database], evidence: [], needs_evidence: true}
+  - {name: MySQL, category: "Backend & Databases", tags: [sql, database], evidence: [], needs_evidence: true}
+  - {name: Git, category: "Backend & Databases", tags: [tools], evidence: [], needs_evidence: true}
+
+  - {name: Pandas, category: "Data & Analytics", tags: [data-processing], evidence: [pulse]}
+  - {name: Data Pipelines, category: "Data & Analytics", tags: [data-pipeline, etl], evidence: [aria, pulse]}
+  - {name: ETL, category: "Data & Analytics", tags: [etl], evidence: [aria]}
+  - {name: NumPy, category: "Data & Analytics", tags: [data-processing], evidence: [], needs_evidence: true}
+  - {name: Web Scraping (BeautifulSoup), category: "Data & Analytics", tags: [scraping], evidence: [], needs_evidence: true}
+  - {name: Streamlit, category: "Data & Analytics", tags: [dashboard], evidence: [], needs_evidence: true}
+  - {name: Power BI, category: "Data & Analytics", tags: [bi], evidence: [], needs_evidence: true}
+  - {name: Tableau, category: "Data & Analytics", tags: [bi], evidence: [], needs_evidence: true}
+
+selection_config:
+  top_projects: 3
+  bullets_per_project: {first: 4, others: 3}
+  max_skills_per_category: 8
+  one_page_required: true

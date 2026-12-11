@@ -1,0 +1,5 @@
+Title: DevOps & MLOps Engineer
+Seniority: senior
+Must-have: Kubernetes, Terraform, AWS, Go
+Nice-to-have: Python, Docker
+Responsibilities: Manage Terraform infrastructure; Deploy Kubernetes clusters

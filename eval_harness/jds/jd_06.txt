@@ -1,0 +1,5 @@
+Title: AI Systems Architect
+Seniority: senior
+Must-have: RAG, Kubernetes, Python, AWS
+Nice-to-have: SQL, TypeScript
+Responsibilities: Built a production RAG pipeline; Deploy LLM inference services

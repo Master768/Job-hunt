@@ -1,0 +1,5 @@
+Title: Embedded C++ Firmware Engineer
+Seniority: senior
+Must-have: C++, RTOS, ARM, SPI
+Nice-to-have: Rust, CAN bus
+Responsibilities: Write bare-metal firmware; Debug hardware drivers

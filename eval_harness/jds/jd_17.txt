@@ -1,0 +1,5 @@
+Title: Staff Rust Systems Engineer
+Seniority: staff
+Must-have: Rust, Tokio, eBPF, Linux Kernel
+Nice-to-have: C, WebAssembly
+Responsibilities: Build kernel telemetry in eBPF; Optimize async Rust runtime

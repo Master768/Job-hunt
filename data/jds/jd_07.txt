@@ -1,0 +1,5 @@
+Title: Senior Applied AI Engineer
+Seniority: senior
+Must-have: Large Language Models, Python, PyTorch, FastAPI
+Nice-to-have: PostgreSQL, AWS
+Responsibilities: Fine-tuned PyTorch NLP models; Built a production RAG pipeline

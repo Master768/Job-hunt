@@ -1,0 +1,5 @@
+Title: Senior Unity Game Developer
+Seniority: senior
+Must-have: C#, Unity, HLSL, Multiplayer
+Nice-to-have: Unreal Engine, C++
+Responsibilities: Implement 3D gameplay mechanics; Write custom shaders

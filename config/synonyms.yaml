@@ -1,0 +1,42 @@
+synonyms:
+  rag:
+    - retrieval-augmented generation
+    - retrieval augmented generation
+  kubernetes:
+    - k8s
+  postgresql:
+    - postgres
+    - psql
+  javascript:
+    - js
+  typescript:
+    - ts
+  python:
+    - py
+    - python3
+  pytorch:
+    - torch
+  tensorflow:
+    - tf
+  large language models:
+    - llm
+    - llms
+    - large language model
+  natural language processing:
+    - nlp
+  amazon web services:
+    - aws
+  google cloud platform:
+    - gcp
+  continuous integration:
+    - ci/cd
+    - ci cd
+    - cicd
+  docker:
+    - containerization
+  fastapi:
+    - fast api
+  machine learning:
+    - ml
+  deep learning:
+    - dl

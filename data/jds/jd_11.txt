@@ -1,0 +1,5 @@
+Title: Mid-Level ML Engineer
+Seniority: mid
+Must-have: Python, PyTorch, TensorFlow, SageMaker
+Nice-to-have: Docker, SQL
+Responsibilities: Train TensorFlow models; Deploy models on SageMaker

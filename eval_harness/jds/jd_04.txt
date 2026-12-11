@@ -1,0 +1,5 @@
+Title: Senior NLP Engineer
+Seniority: senior
+Must-have: Python, NLP, PyTorch, RAG
+Nice-to-have: FastAPI, Docker
+Responsibilities: Fine-tuned PyTorch NLP models; Built a production RAG pipeline
