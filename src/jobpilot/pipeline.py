@@ -73,7 +73,10 @@ def evaluate_resume_vs_jd(
         must_have_coverage=details.must_have_coverage,
         keyword_overlap_ratio=kw_overlap,
     )
-    model_name = str(getattr(llm_client, "model", type(llm_client).__name__))
+    model_name = str(
+        getattr(llm_client, "last_used_model", None)
+        or getattr(llm_client, "model", type(llm_client).__name__)
+    )
 
     # 7. Report
     return build_report(

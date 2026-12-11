@@ -1,19 +1,24 @@
-"""Provider-agnostic LLM wrapper with structured logging, retry, and SQLite caching."""
+"""Provider-agnostic LLM wrapper with OpenRouter validation, ordered fallback, and SQLite caching."""
 
 import json
 import logging
-import os
 import re
 from typing import Protocol, TypeVar
 
+import httpx
 import litellm
 from pydantic import BaseModel, ValidationError
 
+from jobpilot.config import load_llm_config
 from jobpilot.llm.cache import LLMCache
 
 T = TypeVar("T", bound=BaseModel)
 
 logger = logging.getLogger("jobpilot.llm")
+
+
+class AllModelsFailedError(RuntimeError):
+    """Raised when primary and all fallback LLM models fail; never falls back to non-LLM."""
 
 
 class LLMClient(Protocol):
@@ -37,23 +42,105 @@ def _strip_json_fences(raw: str) -> str:
     return text.strip()
 
 
+def _is_retryable_provider_error(exc: Exception) -> bool:
+    """Return True for NotFoundError, 429 rate-limit, or 5xx provider errors."""
+    name = type(exc).__name__
+    if name in {
+        "NotFoundError",
+        "RateLimitError",
+        "ServiceUnavailableError",
+        "InternalServerError",
+        "APIConnectionError",
+        "Timeout",
+    }:
+        return True
+    status_code = getattr(exc, "status_code", None)
+    if isinstance(status_code, int) and (status_code in {404, 429} or status_code >= 500):
+        return True
+    msg = str(exc).lower()
+    return any(
+        tok in msg
+        for tok in ("notfounderror", "404", "429", "rate limit", "502", "503", "504", "500")
+    )
+
+
+def validate_openrouter_models(
+    configured_models: list[str],
+    models_url: str = "https://openrouter.ai/api/v1/models",
+    timeout: float = 10.0,
+) -> list[str]:
+    """Verify configured openrouter/* slugs exist and support structured outputs."""
+    openrouter_slugs = [
+        m.removeprefix("openrouter/") for m in configured_models if m.startswith("openrouter/")
+    ]
+    if not openrouter_slugs:
+        return configured_models
+
+    resp = httpx.get(models_url, timeout=timeout)
+    resp.raise_for_status()
+    catalog = resp.json().get("data", [])
+
+    structured_ids: list[str] = []
+    all_ids: set[str] = set()
+    for entry in catalog:
+        mid = str(entry.get("id", ""))
+        if not mid:
+            continue
+        all_ids.add(mid)
+        params = entry.get("supported_parameters") or []
+        if not params or "structured_outputs" in params or "response_format" in params:
+            structured_ids.append(mid)
+
+    structured_set = set(structured_ids)
+    primary = openrouter_slugs[0]
+    if primary not in all_ids or primary not in structured_set:
+        alternatives = [f"openrouter/{m}" for m in structured_ids[:8]]
+        raise RuntimeError(
+            f"Configured OpenRouter model 'openrouter/{primary}' is unavailable or does not "
+            f"support structured outputs. Available structured-output alternatives: {', '.join(alternatives)}"
+        )
+    return configured_models
+
+
 class LiteLLMClient:
-    """Provider-agnostic LLM client backed by LiteLLM and SQLite caching."""
+    """Provider-agnostic LLM client with ordered model fallback and SQLite caching."""
 
     def __init__(
         self,
         model: str | None = None,
+        fallback_models: list[str] | None = None,
         cache: LLMCache | None = None,
-        temperature: float = 0.0,
-        max_tokens: int = 2048,
-        max_retries: int = 2,
+        temperature: float | None = None,
+        max_tokens: int | None = None,
+        max_retries: int | None = None,
+        validate_on_init: bool = False,
     ) -> None:
-        self.model = model or os.getenv("JOBPILOT_LLM_MODEL", "openai/gpt-4o-mini")
+        cfg = load_llm_config()
+        self.model = model or cfg.default_model
+        self.fallback_models = (
+            list(fallback_models) if fallback_models is not None else list(cfg.fallback_models)
+        )
         self.cache = cache if cache is not None else LLMCache()
-        self.temperature = temperature
-        self.max_tokens = max_tokens
-        self.max_retries = max_retries
+        self.temperature = cfg.temperature if temperature is None else temperature
+        self.max_tokens = cfg.max_tokens if max_tokens is None else max_tokens
+        self.max_retries = cfg.max_retries if max_retries is None else max_retries
+        self.last_used_model: str = self.model
         self.call_logs: list[dict[str, object]] = []
+
+        if validate_on_init:
+            validate_openrouter_models(
+                [self.model, *self.fallback_models],
+                models_url=cfg.openrouter_models_url,
+            )
+
+    def _candidate_models(self) -> list[str]:
+        seen: set[str] = set()
+        ordered: list[str] = []
+        for m in [self.model, *self.fallback_models]:
+            if m and m not in seen:
+                seen.add(m)
+                ordered.append(m)
+        return ordered
 
     def complete_structured(
         self,
@@ -62,76 +149,92 @@ class LiteLLMClient:
         response_model: type[T],
     ) -> T:
         schema_name = response_model.__name__
-        cache_key = LLMCache.make_key(self.model, schema_name, system_prompt, user_prompt)
-        cached = self.cache.get(cache_key)
-        if cached is not None:
-            logger.info(
-                "llm_cache_hit model=%s schema=%s key=%s",
-                self.model,
-                schema_name,
-                cache_key[:12],
-            )
-            return response_model.model_validate_json(cached)
-
         schema_json = json.dumps(response_model.model_json_schema())
         augmented_system = (
             f"{system_prompt}\n\n"
             f"Respond ONLY with valid JSON matching this JSON Schema:\n{schema_json}"
         )
 
-        retries = 0
-        parse_failures = 0
-        last_exc: Exception | None = None
-
-        for attempt in range(self.max_retries + 1):
-            response = litellm.completion(
-                model=self.model,
-                temperature=self.temperature,
-                max_tokens=self.max_tokens,
-                messages=[
-                    {"role": "system", "content": augmented_system},
-                    {"role": "user", "content": user_prompt},
-                ],
-                response_format={"type": "json_object"},
-            )
-            choice = response.choices[0]
-            finish_reason = getattr(choice, "finish_reason", None)
-            content = _strip_json_fences(choice.message.content or "{}")
-
-            log_entry = {
-                "model": self.model,
-                "schema": schema_name,
-                "temperature": self.temperature,
-                "max_tokens": self.max_tokens,
-                "finish_reason": finish_reason,
-                "retries": retries,
-                "parse_failures": parse_failures,
-            }
-            self.call_logs.append(log_entry)
-            logger.info("llm_call %s", json.dumps(log_entry))
-
-            if finish_reason == "length":
-                raise RuntimeError(
-                    f"LLM output truncated (finish_reason='length') for model={self.model}, "
-                    f"schema={schema_name}, max_tokens={self.max_tokens}"
-                )
-
-            try:
-                parsed = response_model.model_validate_json(content)
-                self.cache.set(cache_key, parsed.model_dump_json())
-                return parsed
-            except (ValidationError, json.JSONDecodeError, ValueError) as exc:
-                parse_failures += 1
-                retries += 1
-                last_exc = exc
-                logger.warning(
-                    "llm_parse_failure model=%s schema=%s attempt=%d err=%s",
-                    self.model,
+        errors: list[str] = []
+        for candidate_model in self._candidate_models():
+            cache_key = LLMCache.make_key(candidate_model, schema_name, system_prompt, user_prompt)
+            cached = self.cache.get(cache_key)
+            if cached is not None:
+                self.last_used_model = candidate_model
+                logger.info(
+                    "llm_cache_hit model=%s schema=%s key=%s",
+                    candidate_model,
                     schema_name,
-                    attempt + 1,
-                    exc,
+                    cache_key[:12],
                 )
+                return response_model.model_validate_json(cached)
 
-        raise RuntimeError(
-            f"Failed to parse {schema_name} from {self.model} after {retries} retries: {last_exc}"
+            retries = 0
+            parse_failures = 0
+            for attempt in range(self.max_retries + 1):
+                try:
+                    response = litellm.completion(
+                        model=candidate_model,
+                        temperature=self.temperature,
+                        max_tokens=self.max_tokens,
+                        messages=[
+                            {"role": "system", "content": augmented_system},
+                            {"role": "user", "content": user_prompt},
+                        ],
+                        response_format={"type": "json_object"},
+                    )
+                except Exception as exc:
+                    if _is_retryable_provider_error(exc):
+                        logger.warning(
+                            "llm_provider_error model=%s schema=%s err=%s; trying next fallback",
+                            candidate_model,
+                            schema_name,
+                            exc,
+                        )
+                        errors.append(f"{candidate_model}: {exc}")
+                        break
+                    raise
+
+                choice = response.choices[0]
+                finish_reason = getattr(choice, "finish_reason", None)
+                content = _strip_json_fences(choice.message.content or "{}")
+
+                log_entry = {
+                    "model": candidate_model,
+                    "schema": schema_name,
+                    "temperature": self.temperature,
+                    "max_tokens": self.max_tokens,
+                    "finish_reason": finish_reason,
+                    "retries": retries,
+                    "parse_failures": parse_failures,
+                }
+                self.call_logs.append(log_entry)
+                logger.info("llm_call %s", json.dumps(log_entry))
+
+                if finish_reason == "length":
+                    raise RuntimeError(
+                        f"LLM output truncated (finish_reason='length') for model={candidate_model}, "
+                        f"schema={schema_name}, max_tokens={self.max_tokens}"
+                    )
+
+                try:
+                    parsed = response_model.model_validate_json(content)
+                    self.cache.set(cache_key, parsed.model_dump_json())
+                    self.last_used_model = candidate_model
+                    return parsed
+                except (ValidationError, json.JSONDecodeError, ValueError) as exc:
+                    parse_failures += 1
+                    retries += 1
+                    logger.warning(
+                        "llm_parse_failure model=%s schema=%s attempt=%d err=%s",
+                        candidate_model,
+                        schema_name,
+                        attempt + 1,
+                        exc,
+                    )
+                    if attempt == self.max_retries:
+                        errors.append(f"{candidate_model}: parse failed after {retries} retries ({exc})")
+
+        raise AllModelsFailedError(
+            f"All configured models failed for {schema_name}: {'; '.join(errors)}"
         )

@@ -5,9 +5,16 @@ from types import SimpleNamespace
 
 import pytest
 
+from eval_harness.run_eval import _offline_embed
 from jobpilot.llm.cache import LLMCache
-from jobpilot.llm.client import LiteLLMClient
+from jobpilot.llm.client import (
+    AllModelsFailedError,
+    LiteLLMClient,
+    validate_openrouter_models,
+)
+from jobpilot.matchers.semantic import SemanticMatcher
 from jobpilot.parser import backfill_jd_keywords
+from jobpilot.pipeline import evaluate_resume_vs_jd
 from jobpilot.schemas import ParsedJD, Verdict
 from jobpilot.scorer import check_parse_sanity
 
@@ -92,3 +99,89 @@ def test_parse_sanity_returns_suspect_on_few_reqs_or_zero_coverage_with_overlap(
 
     assert check_parse_sanity(total_requirements=8, must_have_coverage=0.75, keyword_overlap_ratio=0.5) is None
     assert Verdict.PARSE_SUSPECT.value == "parse suspect"
+
+
+def test_fallback_model_used_and_recorded_on_not_found(monkeypatch) -> None:
+    class NotFoundError(Exception):
+        status_code = 404
+
+    def fake_completion(**kwargs):
+        model = kwargs["model"]
+        if model == "openrouter/retired-model":
+            raise NotFoundError("Model retired")
+        schema_prompt = kwargs["messages"][0]["content"]
+        if "ParsedJD" in schema_prompt:
+            payload = (
+                '{"title": "AI Intern", "must_have_skills": ["Python", "ML"], '
+                '"nice_to_have_skills": ["Pandas"], "responsibilities": ["Analyze data", "Test models"], '
+                '"seniority": "intern"}'
+            )
+        else:
+            payload = '{"status": "supported", "supported": true, "evidence_quote": "Python", "reasoning": "Found."}'
+        return SimpleNamespace(
+            choices=[SimpleNamespace(finish_reason="stop", message=SimpleNamespace(content=payload))]
+        )
+
+    monkeypatch.setattr("jobpilot.llm.client.litellm.completion", fake_completion)
+    cache = LLMCache(":memory:")
+    client = LiteLLMClient(
+        model="openrouter/retired-model",
+        fallback_models=["openrouter/google/gemini-2.5-flash"],
+        cache=cache,
+    )
+    master_path = Path(__file__).resolve().parents[1] / "master_resume.yaml"
+    report = evaluate_resume_vs_jd(
+        resume_source=master_path,
+        jd_source="Title: AI Intern\nMust-have: Python, ML\nResponsibilities: Analyze data; Test models",
+        llm=client,
+        semantic_matcher=SemanticMatcher(embed_fn=_offline_embed),
+    )
+    assert client.last_used_model == "openrouter/google/gemini-2.5-flash"
+    assert report.model_name == "openrouter/google/gemini-2.5-flash"
+
+
+def test_all_models_fail_raises_error_and_produces_no_score(monkeypatch) -> None:
+    class NotFoundError(Exception):
+        status_code = 404
+
+    def always_fail(**kwargs):
+        raise NotFoundError("Unavailable")
+
+    monkeypatch.setattr("jobpilot.llm.client.litellm.completion", always_fail)
+    client = LiteLLMClient(
+        model="openrouter/retired-1",
+        fallback_models=["openrouter/retired-2"],
+        cache=LLMCache(":memory:"),
+    )
+    master_path = Path(__file__).resolve().parents[1] / "master_resume.yaml"
+    produced_report = None
+    with pytest.raises(AllModelsFailedError):
+        produced_report = evaluate_resume_vs_jd(
+            resume_source=master_path,
+            jd_source="Title: AI Intern\nMust-have: Python",
+            llm=client,
+            semantic_matcher=SemanticMatcher(embed_fn=_offline_embed),
+        )
+    assert produced_report is None
+
+
+def test_openrouter_startup_check_lists_alternatives_on_retired_slug(monkeypatch) -> None:
+    def fake_get(url, timeout=10.0):
+        return SimpleNamespace(
+            raise_for_status=lambda: None,
+            json=lambda: {
+                "data": [
+                    {"id": "google/gemini-2.5-flash", "supported_parameters": ["structured_outputs"]},
+                    {"id": "openai/gpt-4o-mini", "supported_parameters": ["response_format"]},
+                ]
+            },
+        )
+
+    monkeypatch.setattr("jobpilot.llm.client.httpx.get", fake_get)
+    # Valid slug passes
+    assert validate_openrouter_models(["openrouter/google/gemini-2.5-flash"]) == [
+        "openrouter/google/gemini-2.5-flash"
+    ]
+    # Retired slug fails loudly with alternatives
+    with pytest.raises(RuntimeError, match="openrouter/google/gemini-2.5-flash"):
+        validate_openrouter_models(["openrouter/google/gemini-2.0-flash-001"])

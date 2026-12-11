@@ -4,7 +4,7 @@
       "command": ".venv/Scripts/python.exe",
       "args": ["-m", "jobpilot.mcp_server"],
       "env": {
-        "JOBPILOT_LLM_MODEL": "openai/gpt-4o-mini"
+        "JOBPILOT_LLM_MODEL": "openrouter/google/gemini-2.5-flash"
       }
     },
     "filesystem": {

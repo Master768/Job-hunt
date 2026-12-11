@@ -1,5 +1,6 @@
 """Configuration loaders for scoring weights, thresholds, and skill synonyms."""
 
+import os
 from pathlib import Path
 
 import yaml
@@ -74,3 +75,33 @@ def load_synonyms(path: Path | None = None) -> dict[str, list[str]]:
     data = yaml.safe_load(target.read_text(encoding="utf-8")) or {}
     raw = data.get("synonyms", {})
     return {str(k): [str(v) for v in vals] for k, vals in raw.items()}
+
+
+class LLMConfig(BaseModel):
+    default_model: str = "openrouter/google/gemini-2.5-flash"
+    fallback_models: list[str] = Field(
+        default_factory=lambda: [
+            "openrouter/openai/gpt-4o-mini",
+            "openrouter/anthropic/claude-3.5-haiku",
+        ]
+    )
+    temperature: float = 0.0
+    max_tokens: int = 2048
+    max_retries: int = 2
+    openrouter_models_url: str = "https://openrouter.ai/api/v1/models"
+
+
+def load_llm_config(path: Path | None = None) -> LLMConfig:
+    """Load LLM model, fallback list, and runtime defaults from config/llm.yaml + env vars."""
+    target = path or (DEFAULT_CONFIG_DIR / "llm.yaml")
+    data = (
+        yaml.safe_load(target.read_text(encoding="utf-8")) or {}
+        if target.exists()
+        else {}
+    )
+    cfg = LLMConfig.model_validate(data)
+    if env_model := os.getenv("JOBPILOT_LLM_MODEL"):
+        cfg.default_model = env_model.strip()
+    if env_fallbacks := os.getenv("JOBPILOT_LLM_FALLBACK_MODELS"):
+        cfg.fallback_models = [m.strip() for m in env_fallbacks.split(",") if m.strip()]
+    return cfg

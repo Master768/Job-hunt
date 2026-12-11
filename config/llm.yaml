@@ -1,0 +1,8 @@
+default_model: openrouter/google/gemini-2.5-flash
+fallback_models:
+  - openrouter/openai/gpt-4o-mini
+  - openrouter/anthropic/claude-3.5-haiku
+temperature: 0.0
+max_tokens: 2048
+max_retries: 2
+openrouter_models_url: https://openrouter.ai/api/v1/models
