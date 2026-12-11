@@ -157,3 +157,33 @@ def test_broken_template_missing_brace_returns_log(tmp_path: Path) -> None:
     res = compile_latex_tex(broken_tex, output_dir=tmp_path)
     assert res.success is False
     assert "brace" in res.log.lower() or "!" in res.log
+
+
+def test_subset_render_two_projects_three_bullets() -> None:
+    master = load_master_resume(MASTER_PATH)
+    kept_ids = {p.id for p in master.projects[:2]}
+    subset = master.model_copy(
+        update={
+            "projects": [
+                p.model_copy(update={"bullets": p.bullets[:3]})
+                for p in master.projects[:2]
+            ],
+            "skills": [
+                s.model_copy(update={"evidence": [e for e in s.evidence if e in kept_ids]})
+                for s in master.skills
+                if s.category in {"Programming", "LLM & RAG"}
+            ],
+        }
+    )
+    rendered = render_resume_tex(master_resume_to_context(subset))
+    overflow, est_lines = estimate_page_overflow(rendered)
+
+    assert "Personal Memory Hybrid RAG System" in rendered
+    assert "ARIA: Autonomous Research Intelligence for Analytics" in rendered
+    assert "Pulse.ai" not in rendered
+    assert "Machine Learning" not in rendered
+    assert r"\VAR{" not in rendered
+    assert r"\BLOCK{" not in rendered
+    assert "\n\n\n" not in rendered
+    assert overflow is False
+    assert est_lines > 0
