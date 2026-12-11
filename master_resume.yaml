@@ -94,7 +94,7 @@ projects:
         metrics: ["8 agent personas", "under 40 MB", "4 packages"]
         tools: [Python, DuckDB]
       - id: aria_ml
-        text: "Achieved 0.2562 holdout RMSE, with 75.4% of predictions within $\\pm$0.25 stars, across 1,465 Amazon products using leak-free ML, Bayesian Optuna tuning, and TreeSHAP audits."
+        text: "Achieved 0.2562 holdout RMSE, with 75.4% of predictions within ±0.25 stars, across 1,465 Amazon products using leak-free ML, Bayesian Optuna tuning, and TreeSHAP audits."
         tags: [ml, rmse, optuna, shap, xai, tuning, evaluation]
         metrics: ["0.2562 RMSE", "75.4%", "1,465 products"]
         tools: [Optuna, TreeSHAP]
@@ -125,7 +125,7 @@ projects:
         metrics: ["100,000 logs", "500 profiles", "three-model ensemble"]
         tools: [Python, Pandas, Scikit-learn]
       - id: pulse_regression
-        text: "Predicted productivity from 13+ features with linear regression, achieving a 0.9766 $R^2$ score and 3.52 RMSE."
+        text: "Predicted productivity from 13+ features with linear regression, achieving a 0.9766 R² score and 3.52 RMSE."
         tags: [regression, ml, evaluation, rmse]
         metrics: ["0.9766 R^2", "3.52 RMSE", "13+ features"]
         tools: []
