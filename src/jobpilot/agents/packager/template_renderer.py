@@ -10,9 +10,9 @@ from typing import Any
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 from pydantic import BaseModel
 
-from jobpilot.master_resume import MasterResume
+from jobpilot.core.master_resume import MasterResume
 
-DEFAULT_TEMPLATES_DIR = Path(__file__).resolve().parents[2] / "templates"
+DEFAULT_TEMPLATES_DIR = Path(__file__).resolve().parents[4] / "templates"
 
 _LATEX_SPECIAL_MAP: dict[str, str] = {
     "\\": r"\textbackslash{}",

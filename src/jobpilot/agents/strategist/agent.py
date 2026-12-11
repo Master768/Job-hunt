@@ -4,10 +4,10 @@ from pathlib import Path
 from typing import Any
 
 from jobpilot.agents.base import AgentMessage, MultiAgentState
-from jobpilot.llm.client import LLMClient
-from jobpilot.master_resume import load_master_resume
-from jobpilot.matchers.semantic import SemanticMatcher
-from jobpilot.selector import select_content
+from jobpilot.agents.evidence_judge.matchers.semantic import SemanticMatcher
+from jobpilot.agents.strategist.selector import select_content
+from jobpilot.core.llm.client import LLMClient
+from jobpilot.core.master_resume import load_master_resume
 
 
 class ResumeStrategistAgent:

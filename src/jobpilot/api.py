@@ -7,16 +7,20 @@ from typing import Any
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
-from jobpilot.llm.client import LiteLLMClient, LLMClient
-from jobpilot.loaders import load_jd_text
-from jobpilot.master_resume import load_master_resume
-from jobpilot.matchers.semantic import SemanticMatcher
-from jobpilot.parser import parse_jd
-from jobpilot.pipeline import evaluate_resume_vs_jd
-from jobpilot.renderer import render_and_package
-from jobpilot.schemas import EvaluateRequest, EvaluationReport
-from jobpilot.selector import select_content
-from jobpilot.tracker import ApplicationRecord, ApplicationStatus, ExcelApplicationTracker
+from jobpilot.agents.evidence_judge.matchers.semantic import SemanticMatcher
+from jobpilot.agents.evidence_judge.pipeline import evaluate_resume_vs_jd
+from jobpilot.agents.jd_analyst.parser import parse_jd
+from jobpilot.agents.packager.renderer import render_and_package
+from jobpilot.agents.packager.tracker import (
+    ApplicationRecord,
+    ApplicationStatus,
+    ExcelApplicationTracker,
+)
+from jobpilot.agents.strategist.selector import select_content
+from jobpilot.core.llm.client import LiteLLMClient, LLMClient
+from jobpilot.core.loaders import load_jd_text
+from jobpilot.core.master_resume import load_master_resume
+from jobpilot.core.schemas import EvaluateRequest, EvaluationReport
 
 app = FastAPI(title="JobPilot API", version="0.2.0")
 

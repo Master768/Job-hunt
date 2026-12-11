@@ -6,13 +6,13 @@ import pytest
 import yaml
 from pydantic import ValidationError
 
-from jobpilot.master_resume import MasterResume, load_master_resume
-from jobpilot.template_renderer import (
+from jobpilot.agents.packager.template_renderer import (
     compile_latex_tex,
     estimate_page_overflow,
     master_resume_to_context,
     render_resume_tex,
 )
+from jobpilot.core.master_resume import MasterResume, load_master_resume
 
 ROOT = Path(__file__).resolve().parents[1]
 MASTER_PATH = ROOT / "master_resume.yaml"

@@ -7,23 +7,23 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
-from jobpilot.config import load_scoring_config
-from jobpilot.llm.client import LLMClient
-from jobpilot.master_resume import MasterResume
-from jobpilot.matchers.semantic import SemanticMatcher
-from jobpilot.pipeline import evaluate_resume_vs_jd
-from jobpilot.selector import (
-    DroppedSkill,
-    SelectionReport,
-    _render_selection_markdown,
-)
-from jobpilot.template_renderer import (
+from jobpilot.agents.auditor.verifier import verify_selection
+from jobpilot.agents.evidence_judge.matchers.semantic import SemanticMatcher
+from jobpilot.agents.evidence_judge.pipeline import evaluate_resume_vs_jd
+from jobpilot.agents.packager.template_renderer import (
     _short_url_label,
     compile_latex_tex,
     escape_latex,
     render_resume_tex,
 )
-from jobpilot.verifier import verify_selection
+from jobpilot.agents.strategist.selector import (
+    DroppedSkill,
+    SelectionReport,
+    _render_selection_markdown,
+)
+from jobpilot.core.config import load_scoring_config
+from jobpilot.core.llm.client import LLMClient
+from jobpilot.core.master_resume import MasterResume
 
 
 class RenderArtifacts(BaseModel):

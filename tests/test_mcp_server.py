@@ -4,8 +4,8 @@ from pathlib import Path
 
 from eval_harness.run_eval import OfflineHeuristicLLM, _offline_embed
 from jobpilot import mcp_server
-from jobpilot.loaders import load_resume
-from jobpilot.matchers.semantic import SemanticMatcher
+from jobpilot.agents.evidence_judge.matchers.semantic import SemanticMatcher
+from jobpilot.core.loaders import load_resume
 
 ROOT = Path(__file__).resolve().parents[1]
 MASTER_PATH = ROOT / "master_resume.yaml"

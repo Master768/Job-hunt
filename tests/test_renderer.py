@@ -5,12 +5,12 @@ from pathlib import Path
 import pytest
 
 from eval_harness.run_eval import OfflineHeuristicLLM, _offline_embed
-from jobpilot.loaders import load_resume
-from jobpilot.master_resume import load_master_resume
-from jobpilot.matchers.semantic import SemanticMatcher
-from jobpilot.parser import parse_jd
-from jobpilot.renderer import render_and_package
-from jobpilot.selector import select_content
+from jobpilot.agents.evidence_judge.matchers.semantic import SemanticMatcher
+from jobpilot.agents.jd_analyst.parser import parse_jd
+from jobpilot.agents.packager.renderer import render_and_package
+from jobpilot.agents.strategist.selector import select_content
+from jobpilot.core.loaders import load_resume
+from jobpilot.core.master_resume import load_master_resume
 
 ROOT = Path(__file__).resolve().parents[1]
 MASTER_PATH = ROOT / "master_resume.yaml"

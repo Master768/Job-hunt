@@ -6,9 +6,9 @@ from langgraph.types import Command
 
 from eval_harness.run_eval import OfflineHeuristicLLM, _offline_embed
 from jobpilot.agents import build_multi_agent_graph
-from jobpilot.loaders import load_resume
-from jobpilot.matchers.semantic import SemanticMatcher
-from jobpilot.tracker import ApplicationStatus, ExcelApplicationTracker
+from jobpilot.agents.evidence_judge.matchers.semantic import SemanticMatcher
+from jobpilot.agents.packager.tracker import ApplicationStatus, ExcelApplicationTracker
+from jobpilot.core.loaders import load_resume
 
 ROOT = Path(__file__).resolve().parents[1]
 MASTER_PATH = ROOT / "master_resume.yaml"
@@ -66,7 +66,7 @@ def test_auditor_routes_repair_back_to_strategist_on_drift(tmp_path: Path, monke
     sem = SemanticMatcher(embed_fn=_offline_embed)
 
     calls = {"n": 0}
-    from jobpilot.agents import strategist as strat_mod
+    from jobpilot.agents.strategist import agent as strat_mod
 
     orig_select = strat_mod.select_content
 

@@ -4,12 +4,12 @@ from typing import TypeVar
 
 from pydantic import BaseModel
 
-from jobpilot.judge import (
+from jobpilot.agents.evidence_judge.judge import (
     apply_evidence_guardrail,
     judge_jd_requirements,
     verify_evidence_quote,
 )
-from jobpilot.schemas import (
+from jobpilot.core.schemas import (
     LLMEvidenceOutput,
     ParsedJD,
     ResumeBullet,

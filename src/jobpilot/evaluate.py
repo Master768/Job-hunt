@@ -3,10 +3,10 @@
 import argparse
 from pathlib import Path
 
-from jobpilot.llm.client import LiteLLMClient
-from jobpilot.loaders import load_jd_text
-from jobpilot.parser import parse_jd
-from jobpilot.pipeline import evaluate_resume_vs_jd
+from jobpilot.agents.evidence_judge.pipeline import evaluate_resume_vs_jd
+from jobpilot.agents.jd_analyst.parser import parse_jd
+from jobpilot.core.llm.client import LiteLLMClient
+from jobpilot.core.loaders import load_jd_text
 
 
 def run_model_comparison(resume: str, jd: str, models: list[str]) -> int:

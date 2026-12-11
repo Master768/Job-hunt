@@ -2,8 +2,8 @@
 
 import re
 
-from jobpilot.normalizer import SkillNormalizer
-from jobpilot.schemas import KeywordMatch, ResumeDocument
+from jobpilot.core.normalizer import SkillNormalizer
+from jobpilot.core.schemas import KeywordMatch, ResumeDocument
 
 
 def _contains_term(text: str, term: str) -> bool:

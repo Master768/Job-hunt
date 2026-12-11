@@ -2,8 +2,8 @@
 
 from typing import Literal
 
-from jobpilot.llm.client import LLMClient
-from jobpilot.schemas import (
+from jobpilot.core.llm.client import LLMClient
+from jobpilot.core.schemas import (
     EvidenceJudgment,
     LLMEvidenceOutput,
     ParsedJD,

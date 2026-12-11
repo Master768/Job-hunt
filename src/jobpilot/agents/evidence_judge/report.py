@@ -2,8 +2,8 @@
 
 from typing import Literal
 
-from jobpilot.config import ScoringConfig, load_scoring_config
-from jobpilot.schemas import (
+from jobpilot.core.config import ScoringConfig, load_scoring_config
+from jobpilot.core.schemas import (
     AreaScores,
     EvaluationReport,
     EvidenceJudgment,

@@ -10,11 +10,11 @@ import numpy as np
 from pydantic import BaseModel
 from scipy.stats import pearsonr, spearmanr
 
-from jobpilot.loaders import load_resume
-from jobpilot.matchers.keyword import KeywordMatcher
-from jobpilot.matchers.semantic import SemanticMatcher
-from jobpilot.pipeline import evaluate_resume_vs_jd
-from jobpilot.schemas import (
+from jobpilot.agents.evidence_judge.matchers.keyword import KeywordMatcher
+from jobpilot.agents.evidence_judge.matchers.semantic import SemanticMatcher
+from jobpilot.agents.evidence_judge.pipeline import evaluate_resume_vs_jd
+from jobpilot.core.loaders import load_resume
+from jobpilot.core.schemas import (
     LLMEvidenceOutput,
     ParsedJD,
     SeniorityLevel,

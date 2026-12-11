@@ -3,8 +3,8 @@
 from typing import Any
 
 from jobpilot.agents.base import AgentMessage, MultiAgentState
-from jobpilot.llm.client import LLMClient
-from jobpilot.parser import parse_jd
+from jobpilot.agents.jd_analyst.parser import parse_jd
+from jobpilot.core.llm.client import LLMClient
 
 
 class JDAnalystAgent:

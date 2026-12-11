@@ -6,14 +6,14 @@ from typing import TypeVar
 from pydantic import BaseModel
 
 from eval_harness.run_eval import _offline_embed
-from jobpilot.master_resume import ProjectBullet, load_master_resume
-from jobpilot.matchers.semantic import SemanticMatcher
-from jobpilot.schemas import ParsedJD, SeniorityLevel
-from jobpilot.selector import (
+from jobpilot.agents.evidence_judge.matchers.semantic import SemanticMatcher
+from jobpilot.agents.strategist.selector import (
     contains_banned_phrase,
     select_content,
     verify_rephrase_preserves_facts,
 )
+from jobpilot.core.master_resume import ProjectBullet, load_master_resume
+from jobpilot.core.schemas import ParsedJD, SeniorityLevel
 
 T = TypeVar("T", bound=BaseModel)
 

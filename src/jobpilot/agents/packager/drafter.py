@@ -4,10 +4,10 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from jobpilot.llm.client import LLMClient
-from jobpilot.master_resume import MasterResume
-from jobpilot.schemas import ParsedJD
-from jobpilot.selector import SelectionReport
+from jobpilot.agents.strategist.selector import SelectionReport
+from jobpilot.core.llm.client import LLMClient
+from jobpilot.core.master_resume import MasterResume
+from jobpilot.core.schemas import ParsedJD
 
 
 class DraftOutreach(BaseModel):

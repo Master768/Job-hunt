@@ -4,12 +4,16 @@ from pathlib import Path
 from typing import Any
 
 from jobpilot.agents.base import AgentMessage, MultiAgentState
-from jobpilot.drafter import draft_outreach
-from jobpilot.llm.client import LLMClient
-from jobpilot.master_resume import load_master_resume
-from jobpilot.matchers.semantic import SemanticMatcher
-from jobpilot.renderer import render_and_package
-from jobpilot.tracker import ApplicationRecord, ApplicationStatus, ApplicationTracker
+from jobpilot.agents.evidence_judge.matchers.semantic import SemanticMatcher
+from jobpilot.agents.packager.drafter import draft_outreach
+from jobpilot.agents.packager.renderer import render_and_package
+from jobpilot.agents.packager.tracker import (
+    ApplicationRecord,
+    ApplicationStatus,
+    ApplicationTracker,
+)
+from jobpilot.core.llm.client import LLMClient
+from jobpilot.core.master_resume import load_master_resume
 
 
 class PackagerOutreachAgent:

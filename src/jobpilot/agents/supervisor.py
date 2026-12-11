@@ -6,16 +6,16 @@ from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, StateGraph
 from langgraph.types import interrupt
 
-from jobpilot.agents.auditor import FactCheckAuditorAgent
+from jobpilot.agents.auditor.agent import FactCheckAuditorAgent
 from jobpilot.agents.base import MultiAgentState
-from jobpilot.agents.evidence_judge import EvidenceJudgeAgent
-from jobpilot.agents.jd_analyst import JDAnalystAgent
-from jobpilot.agents.packager import PackagerOutreachAgent
-from jobpilot.agents.strategist import ResumeStrategistAgent
-from jobpilot.llm.client import LLMClient
-from jobpilot.matchers.semantic import SemanticMatcher
-from jobpilot.schemas import Verdict
-from jobpilot.tracker import ApplicationTracker
+from jobpilot.agents.evidence_judge.agent import EvidenceJudgeAgent
+from jobpilot.agents.evidence_judge.matchers.semantic import SemanticMatcher
+from jobpilot.agents.jd_analyst.agent import JDAnalystAgent
+from jobpilot.agents.packager.agent import PackagerOutreachAgent
+from jobpilot.agents.packager.tracker import ApplicationTracker
+from jobpilot.agents.strategist.agent import ResumeStrategistAgent
+from jobpilot.core.llm.client import LLMClient
+from jobpilot.core.schemas import Verdict
 
 
 def build_multi_agent_graph(

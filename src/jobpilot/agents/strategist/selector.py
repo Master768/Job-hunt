@@ -7,12 +7,12 @@ from typing import Literal
 import numpy as np
 from pydantic import BaseModel, Field
 
-from jobpilot.config import ScoringConfig, load_scoring_config
-from jobpilot.llm.client import LLMClient
-from jobpilot.master_resume import MasterResume, ProjectBullet, ProjectEntry, SummaryFact
-from jobpilot.matchers.semantic import SemanticMatcher
-from jobpilot.normalizer import SkillNormalizer
-from jobpilot.schemas import ParsedJD
+from jobpilot.agents.evidence_judge.matchers.semantic import SemanticMatcher
+from jobpilot.core.config import ScoringConfig, load_scoring_config
+from jobpilot.core.llm.client import LLMClient
+from jobpilot.core.master_resume import MasterResume, ProjectBullet, ProjectEntry, SummaryFact
+from jobpilot.core.normalizer import SkillNormalizer
+from jobpilot.core.schemas import ParsedJD
 
 _NUMBER_RE = re.compile(r"\b\d+(?:[.,:/-]\d+)*(?:[KkMmBb%]|\+)?")
 

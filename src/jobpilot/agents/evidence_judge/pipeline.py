@@ -2,17 +2,17 @@
 
 from pathlib import Path
 
-from jobpilot.config import ScoringConfig, load_scoring_config
-from jobpilot.judge import judge_jd_requirements
-from jobpilot.llm.client import LiteLLMClient, LLMClient
-from jobpilot.loaders import load_jd_text, load_resume
-from jobpilot.matchers.keyword import KeywordMatcher
-from jobpilot.matchers.semantic import SemanticMatcher
-from jobpilot.normalizer import SkillNormalizer
-from jobpilot.parser import parse_jd
-from jobpilot.report import build_report
-from jobpilot.schemas import EvaluationReport
-from jobpilot.scorer import check_parse_sanity, compute_detailed_scores
+from jobpilot.agents.evidence_judge.judge import judge_jd_requirements
+from jobpilot.agents.evidence_judge.matchers.keyword import KeywordMatcher
+from jobpilot.agents.evidence_judge.matchers.semantic import SemanticMatcher
+from jobpilot.agents.evidence_judge.report import build_report
+from jobpilot.agents.evidence_judge.scorer import check_parse_sanity, compute_detailed_scores
+from jobpilot.agents.jd_analyst.parser import parse_jd
+from jobpilot.core.config import ScoringConfig, load_scoring_config
+from jobpilot.core.llm.client import LiteLLMClient, LLMClient
+from jobpilot.core.loaders import load_jd_text, load_resume
+from jobpilot.core.normalizer import SkillNormalizer
+from jobpilot.core.schemas import EvaluationReport
 
 
 def evaluate_resume_vs_jd(

@@ -2,7 +2,7 @@
 
 import re
 
-from jobpilot.config import load_synonyms
+from jobpilot.core.config import load_synonyms
 
 
 def _clean_token(text: str) -> str:

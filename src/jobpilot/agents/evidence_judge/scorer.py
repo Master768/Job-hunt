@@ -2,8 +2,8 @@
 
 from dataclasses import dataclass
 
-from jobpilot.config import ScoringConfig, load_scoring_config
-from jobpilot.schemas import (
+from jobpilot.core.config import ScoringConfig, load_scoring_config
+from jobpilot.core.schemas import (
     AreaScores,
     EvidenceJudgment,
     SemanticMatch,

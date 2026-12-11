@@ -7,7 +7,7 @@ import httpx
 import yaml
 from bs4 import BeautifulSoup
 
-from jobpilot.schemas import ResumeBullet, ResumeDocument, SeniorityLevel
+from jobpilot.core.schemas import ResumeBullet, ResumeDocument, SeniorityLevel
 
 
 def _infer_seniority(text: str) -> SeniorityLevel:

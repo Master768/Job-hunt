@@ -9,12 +9,12 @@ import httpx
 import litellm
 from pydantic import BaseModel, ValidationError
 
-from jobpilot.config import load_llm_config
-from jobpilot.llm.cache import LLMCache
+from jobpilot.core.config import load_llm_config
+from jobpilot.core.llm.cache import LLMCache
 
 T = TypeVar("T", bound=BaseModel)
 
-logger = logging.getLogger("jobpilot.llm")
+logger = logging.getLogger("jobpilot.core.llm")
 
 
 class AllModelsFailedError(RuntimeError):

@@ -5,10 +5,10 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from jobpilot.llm.client import LLMClient
-from jobpilot.master_resume import MasterResume, ProjectBullet
-from jobpilot.normalizer import SkillNormalizer
-from jobpilot.selector import SelectionReport
+from jobpilot.agents.strategist.selector import SelectionReport
+from jobpilot.core.llm.client import LLMClient
+from jobpilot.core.master_resume import MasterResume, ProjectBullet
+from jobpilot.core.normalizer import SkillNormalizer
 
 _NUMBER_RE = re.compile(r"\b\d+(?:[.,:/-]\d+)*(?:[KkMmBb%]|\+)?")
 

@@ -5,14 +5,18 @@ from pathlib import Path
 from langgraph.types import Command
 
 from eval_harness.run_eval import OfflineHeuristicLLM, _offline_embed
-from jobpilot.drafter import draft_outreach
-from jobpilot.loaders import load_resume
-from jobpilot.master_resume import load_master_resume
-from jobpilot.matchers.semantic import SemanticMatcher
-from jobpilot.parser import parse_jd
-from jobpilot.selector import select_content
-from jobpilot.tracker import ApplicationRecord, ApplicationStatus, ExcelApplicationTracker
-from jobpilot.workflow import build_jobpilot_graph
+from jobpilot.agents.evidence_judge.matchers.semantic import SemanticMatcher
+from jobpilot.agents.jd_analyst.parser import parse_jd
+from jobpilot.agents.packager.drafter import draft_outreach
+from jobpilot.agents.packager.tracker import (
+    ApplicationRecord,
+    ApplicationStatus,
+    ExcelApplicationTracker,
+)
+from jobpilot.agents.strategist.selector import select_content
+from jobpilot.agents.supervisor import build_multi_agent_graph
+from jobpilot.core.loaders import load_resume
+from jobpilot.core.master_resume import load_master_resume
 
 ROOT = Path(__file__).resolve().parents[1]
 MASTER_PATH = ROOT / "master_resume.yaml"
@@ -70,7 +74,7 @@ def test_langgraph_workflow_stops_on_skip_verdict(tmp_path: Path) -> None:
     r_doc = load_resume(MASTER_PATH)
     llm = OfflineHeuristicLLM(r_doc.raw_text)
     sem = SemanticMatcher(embed_fn=_offline_embed)
-    graph = build_jobpilot_graph(tracker=tracker, llm=llm, semantic_matcher=sem)
+    graph = build_multi_agent_graph(tracker=tracker, llm=llm, semantic_matcher=sem)
 
     unrelated_jd = (
         "Title: Principal iOS Firmware Architect\n"
@@ -100,7 +104,7 @@ def test_langgraph_workflow_approval_gates_and_logging(tmp_path: Path) -> None:
     r_doc = load_resume(MASTER_PATH)
     llm = OfflineHeuristicLLM(r_doc.raw_text)
     sem = SemanticMatcher(embed_fn=_offline_embed)
-    graph = build_jobpilot_graph(tracker=tracker, llm=llm, semantic_matcher=sem)
+    graph = build_multi_agent_graph(tracker=tracker, llm=llm, semantic_matcher=sem)
 
     strong_jd = (
         "Title: Junior AI & RAG Engineer\n"

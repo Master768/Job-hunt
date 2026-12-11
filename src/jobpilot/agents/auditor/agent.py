@@ -3,10 +3,10 @@
 from pathlib import Path
 from typing import Any
 
+from jobpilot.agents.auditor.verifier import verify_selection
 from jobpilot.agents.base import AgentMessage, MultiAgentState
-from jobpilot.llm.client import LLMClient
-from jobpilot.master_resume import load_master_resume
-from jobpilot.verifier import verify_selection
+from jobpilot.core.llm.client import LLMClient
+from jobpilot.core.master_resume import load_master_resume
 
 
 class FactCheckAuditorAgent:

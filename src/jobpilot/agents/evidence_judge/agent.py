@@ -4,10 +4,10 @@ from pathlib import Path
 from typing import Any
 
 from jobpilot.agents.base import AgentMessage, MultiAgentState
-from jobpilot.llm.client import LLMClient
-from jobpilot.matchers.semantic import SemanticMatcher
-from jobpilot.pipeline import evaluate_resume_vs_jd
-from jobpilot.schemas import Verdict
+from jobpilot.agents.evidence_judge.matchers.semantic import SemanticMatcher
+from jobpilot.agents.evidence_judge.pipeline import evaluate_resume_vs_jd
+from jobpilot.core.llm.client import LLMClient
+from jobpilot.core.schemas import Verdict
 
 
 class EvidenceJudgeAgent:

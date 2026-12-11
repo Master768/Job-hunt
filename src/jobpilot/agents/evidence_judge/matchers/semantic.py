@@ -4,7 +4,7 @@ from collections.abc import Callable
 
 import numpy as np
 
-from jobpilot.schemas import ResumeDocument, SemanticMatch
+from jobpilot.core.schemas import ResumeDocument, SemanticMatch
 
 
 class SemanticMatcher:

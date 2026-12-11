@@ -1,13 +1,13 @@
 """Unit tests for the pure-Python scorer."""
 
-from jobpilot.config import ScoringConfig
-from jobpilot.schemas import (
+from jobpilot.agents.evidence_judge.scorer import compute_scores, score_level_fit
+from jobpilot.core.config import ScoringConfig
+from jobpilot.core.schemas import (
     EvidenceJudgment,
     SemanticMatch,
     SeniorityLevel,
     Verdict,
 )
-from jobpilot.scorer import compute_scores, score_level_fit
 
 
 def _judgment(req: str, cat: str, status: str) -> EvidenceJudgment:

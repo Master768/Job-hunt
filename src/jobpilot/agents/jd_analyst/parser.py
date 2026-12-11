@@ -7,12 +7,12 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from jobpilot.llm.client import LLMClient
-from jobpilot.master_resume import load_master_resume
-from jobpilot.normalizer import SkillNormalizer
-from jobpilot.schemas import ParsedJD
+from jobpilot.core.llm.client import LLMClient
+from jobpilot.core.master_resume import load_master_resume
+from jobpilot.core.normalizer import SkillNormalizer
+from jobpilot.core.schemas import ParsedJD
 
-logger = logging.getLogger("jobpilot.parser")
+logger = logging.getLogger("jobpilot.agents.jd_analyst.parser")
 
 JD_PARSER_SYSTEM_PROMPT = """You are an expert technical recruiter and job description parser.
 Extract structured requirements from the provided job description.

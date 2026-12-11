@@ -6,10 +6,10 @@ from typing import TypeVar
 from pydantic import BaseModel
 
 from eval_harness.run_eval import OfflineHeuristicLLM, _offline_embed
-from jobpilot.loaders import load_resume
-from jobpilot.matchers.semantic import SemanticMatcher
-from jobpilot.pipeline import evaluate_resume_vs_jd
-from jobpilot.schemas import Verdict
+from jobpilot.agents.evidence_judge.matchers.semantic import SemanticMatcher
+from jobpilot.agents.evidence_judge.pipeline import evaluate_resume_vs_jd
+from jobpilot.core.loaders import load_resume
+from jobpilot.core.schemas import Verdict
 
 T = TypeVar("T", bound=BaseModel)
 

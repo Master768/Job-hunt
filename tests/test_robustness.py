@@ -6,17 +6,17 @@ from types import SimpleNamespace
 import pytest
 
 from eval_harness.run_eval import _offline_embed
-from jobpilot.llm.cache import LLMCache
-from jobpilot.llm.client import (
+from jobpilot.agents.evidence_judge.matchers.semantic import SemanticMatcher
+from jobpilot.agents.evidence_judge.pipeline import evaluate_resume_vs_jd
+from jobpilot.agents.evidence_judge.scorer import check_parse_sanity
+from jobpilot.agents.jd_analyst.parser import backfill_jd_keywords
+from jobpilot.core.llm.cache import LLMCache
+from jobpilot.core.llm.client import (
     AllModelsFailedError,
     LiteLLMClient,
     validate_openrouter_models,
 )
-from jobpilot.matchers.semantic import SemanticMatcher
-from jobpilot.parser import backfill_jd_keywords
-from jobpilot.pipeline import evaluate_resume_vs_jd
-from jobpilot.schemas import ParsedJD, Verdict
-from jobpilot.scorer import check_parse_sanity
+from jobpilot.core.schemas import ParsedJD, Verdict
 
 
 def test_litellm_client_fails_loudly_on_finish_reason_length(monkeypatch) -> None:
@@ -30,7 +30,7 @@ def test_litellm_client_fails_loudly_on_finish_reason_length(monkeypatch) -> Non
             ]
         )
 
-    monkeypatch.setattr("jobpilot.llm.client.litellm.completion", fake_completion)
+    monkeypatch.setattr("jobpilot.core.llm.client.litellm.completion", fake_completion)
     client = LiteLLMClient(
         model="openrouter/test-model",
         cache=LLMCache(":memory:"),
@@ -64,7 +64,7 @@ def test_litellm_client_logs_and_retries_on_bad_json(monkeypatch) -> None:
             ]
         )
 
-    monkeypatch.setattr("jobpilot.llm.client.litellm.completion", fake_completion)
+    monkeypatch.setattr("jobpilot.core.llm.client.litellm.completion", fake_completion)
     client = LiteLLMClient(model="openrouter/test-model", cache=LLMCache(":memory:"))
     out = client.complete_structured("sys", "user", ParsedJD)
     assert out.title == "AI Intern"
@@ -122,7 +122,7 @@ def test_fallback_model_used_and_recorded_on_not_found(monkeypatch) -> None:
             choices=[SimpleNamespace(finish_reason="stop", message=SimpleNamespace(content=payload))]
         )
 
-    monkeypatch.setattr("jobpilot.llm.client.litellm.completion", fake_completion)
+    monkeypatch.setattr("jobpilot.core.llm.client.litellm.completion", fake_completion)
     cache = LLMCache(":memory:")
     client = LiteLLMClient(
         model="openrouter/retired-model",
@@ -147,7 +147,7 @@ def test_all_models_fail_raises_error_and_produces_no_score(monkeypatch) -> None
     def always_fail(**kwargs):
         raise NotFoundError("Unavailable")
 
-    monkeypatch.setattr("jobpilot.llm.client.litellm.completion", always_fail)
+    monkeypatch.setattr("jobpilot.core.llm.client.litellm.completion", always_fail)
     client = LiteLLMClient(
         model="openrouter/retired-1",
         fallback_models=["openrouter/retired-2"],
@@ -177,7 +177,7 @@ def test_openrouter_startup_check_lists_alternatives_on_retired_slug(monkeypatch
             },
         )
 
-    monkeypatch.setattr("jobpilot.llm.client.httpx.get", fake_get)
+    monkeypatch.setattr("jobpilot.core.llm.client.httpx.get", fake_get)
     # Valid slug passes
     assert validate_openrouter_models(["openrouter/google/gemini-2.5-flash"]) == [
         "openrouter/google/gemini-2.5-flash"
