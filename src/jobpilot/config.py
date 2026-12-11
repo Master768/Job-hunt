@@ -39,11 +39,20 @@ class ScoringThresholds(BaseModel):
     verdict_tailor_first: float = 50.0
 
 
+class SelectionScoringConfig(BaseModel):
+    tag_overlap_weight: float = 0.45
+    embedding_similarity_weight: float = 0.45
+    recency_bonus_weight: float = 0.10
+    diversity_similarity_threshold: float = 0.78
+    diversity_penalty: float = 0.30
+
+
 class ScoringConfig(BaseModel):
     weights: ScoringWeights = Field(default_factory=ScoringWeights)
     requirement_weights: RequirementWeights = Field(default_factory=RequirementWeights)
     scaling: CoverageScaling = Field(default_factory=CoverageScaling)
     thresholds: ScoringThresholds = Field(default_factory=ScoringThresholds)
+    selection: SelectionScoringConfig = Field(default_factory=SelectionScoringConfig)
 
 
 def load_scoring_config(path: Path | None = None) -> ScoringConfig:
