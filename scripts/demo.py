@@ -1,7 +1,10 @@
 """End-to-end JobPilot demo script (offline stub or --live LLM)."""
 
 import argparse
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from eval_harness.run_eval import OfflineHeuristicLLM, _offline_embed
 from jobpilot.loaders import load_resume
