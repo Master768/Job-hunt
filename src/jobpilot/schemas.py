@@ -1,7 +1,7 @@
 """Pydantic schemas for the JobPilot resume-vs-JD evaluator."""
 
 from enum import Enum
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -21,6 +21,7 @@ class Verdict(str, Enum):
     APPLY = "apply"
     TAILOR_FIRST = "tailor first"
     SKIP = "skip"
+    PARSE_SUSPECT = "parse suspect"
 
 
 class ResumeBullet(BaseModel):
@@ -139,6 +140,9 @@ class EvaluationReport(BaseModel):
 
     job_title: str
     company: str | None = None
+    model_name: str = ""
+    config_snapshot: dict[str, Any] = Field(default_factory=dict)
+    sanity_warning: str | None = None
     overall_score: float = Field(ge=0.0, le=100.0)
     weights_sum: float = 100.0
     must_have_coverage: float = Field(ge=0.0, le=1.0, default=1.0)

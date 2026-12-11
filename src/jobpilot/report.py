@@ -73,6 +73,7 @@ def _render_markdown(report: EvaluationReport) -> str:
         f"**Overall Score:** {report.overall_score:.1f} / 100.0  ",
         f"**Verdict:** `{report.verdict.value}`  ",
         (
+            f"**Model:** `{report.model_name or 'unknown'}` | "
             f"**Weights Sum:** {report.weights_sum:.1f} / 100.0 | "
             f"**Must-Have Coverage:** {report.must_have_coverage:.0%} | "
             f"**Coverage Multiplier:** x{mult:.2f}"
@@ -144,6 +145,8 @@ def build_report(
     config: ScoringConfig | None = None,
     unscaled_area_scores: AreaScores | None = None,
     coverage_multiplier: float = 1.0,
+    model_name: str = "",
+    sanity_warning: str | None = None,
 ) -> EvaluationReport:
     """Assemble the final EvaluationReport JSON model and Markdown summary."""
     cfg = config or load_scoring_config()
@@ -199,13 +202,16 @@ def build_report(
     report = EvaluationReport(
         job_title=parsed_jd.title,
         company=parsed_jd.company,
+        model_name=model_name,
+        config_snapshot=cfg.model_dump(),
+        sanity_warning=sanity_warning,
         overall_score=overall_score,
         weights_sum=cfg.weights.total,
         must_have_coverage=must_coverage,
         coverage_multiplier=coverage_multiplier,
         unscaled_area_scores=unscaled_area_scores or area_scores,
         area_scores=area_scores,
-        verdict=verdict,
+        verdict=Verdict.PARSE_SUSPECT if sanity_warning else verdict,
         matched_items=matched_items,
         missing_present_not_shown=present_not_shown,
         missing_real_gaps=real_gaps,

@@ -167,3 +167,21 @@ def compute_scores(
         config=config,
     )
     return details.overall_score, details.area_scores, details.verdict
+
+
+def check_parse_sanity(
+    total_requirements: int,
+    must_have_coverage: float,
+    keyword_overlap_ratio: float,
+) -> str | None:
+    """Return a sanity warning if the JD parse looks broken/incomplete, else None."""
+    if total_requirements < 5:
+        return (
+            f"Parse suspect: only {total_requirements} total requirements extracted (< 5)."
+        )
+    if must_have_coverage == 0.0 and keyword_overlap_ratio >= 0.40:
+        return (
+            f"Parse suspect: must-have coverage is 0% despite {keyword_overlap_ratio:.0%} "
+            f"keyword overlap between JD and resume."
+        )
+    return None

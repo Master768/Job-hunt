@@ -12,7 +12,7 @@ from jobpilot.normalizer import SkillNormalizer
 from jobpilot.parser import parse_jd
 from jobpilot.report import build_report
 from jobpilot.schemas import EvaluationReport
-from jobpilot.scorer import compute_detailed_scores
+from jobpilot.scorer import check_parse_sanity, compute_detailed_scores
 
 
 def evaluate_resume_vs_jd(
@@ -33,8 +33,9 @@ def evaluate_resume_vs_jd(
     resume = load_resume(resume_source)
     jd_text = load_jd_text(jd_source)
 
-    # 1. Parse JD
-    parsed_jd = parse_jd(jd_text, llm_client)
+    # 1. Parse JD (with deterministic keyword backstop)
+    master_path = Path(resume_source) if Path(str(resume_source)).suffix in {".yaml", ".yml"} else None
+    parsed_jd = parse_jd(jd_text, llm_client, normalizer=normalizer, master_resume_path=master_path)
 
     # 2 & 3. Normalize & keyword match
     all_skills = list(dict.fromkeys([*parsed_jd.must_have_skills, *parsed_jd.nice_to_have_skills]))
@@ -49,7 +50,7 @@ def evaluate_resume_vs_jd(
     # 5. Evidence judge with exact-substring guardrail
     judgments = judge_jd_requirements(parsed_jd, resume, llm_client)
 
-    # 6. Pure-Python scorer
+    # 6. Pure-Python scorer + parse sanity check
     details = compute_detailed_scores(
         judgments=judgments,
         semantic_matches=semantic_matches,
@@ -57,6 +58,22 @@ def evaluate_resume_vs_jd(
         jd_level=parsed_jd.seniority,
         config=cfg,
     )
+    total_reqs = (
+        len(parsed_jd.must_have_skills)
+        + len(parsed_jd.nice_to_have_skills)
+        + len(parsed_jd.responsibilities)
+    )
+    kw_overlap = (
+        sum(1 for km in keyword_matches if km.matched) / len(keyword_matches)
+        if keyword_matches
+        else 0.0
+    )
+    sanity_warning = check_parse_sanity(
+        total_requirements=total_reqs,
+        must_have_coverage=details.must_have_coverage,
+        keyword_overlap_ratio=kw_overlap,
+    )
+    model_name = str(getattr(llm_client, "model", type(llm_client).__name__))
 
     # 7. Report
     return build_report(
@@ -70,4 +87,6 @@ def evaluate_resume_vs_jd(
         config=cfg,
         unscaled_area_scores=details.unscaled_area_scores,
         coverage_multiplier=details.coverage_multiplier,
+        model_name=model_name,
+        sanity_warning=sanity_warning,
     )
