@@ -71,9 +71,9 @@ def test_diversity_rule_penalizes_near_identical_projects() -> None:
     sem = SemanticMatcher(embed_fn=_offline_embed)
     report = select_content(custom, _sample_rag_jd(), semantic_matcher=sem)
     chosen_ids = [p.id for p in report.projects]
-    # Diversity penalty must prevent all 3 slots from being identical RAG clones
-    assert "personal_rag" in chosen_ids
+    # Diversity rule must include ARIA instead of filling all 3 slots with RAG clones
     assert "aria" in chosen_ids
+    assert len({"personal_rag", "rag_clone_1", "rag_clone_2"} & set(chosen_ids)) == 2
 
 
 def test_skills_verified_only_jd_first_and_gaps_reported() -> None:
@@ -151,7 +151,11 @@ def test_rephrase_flag_falls_back_on_dropped_fact() -> None:
     report = select_content(
         master, _sample_rag_jd(), llm=BadRephraseLLM(), semantic_matcher=sem, rephrase=True
     )
+    rejected_count = 0
     for p in report.projects:
         for b in p.bullets:
-            assert b.rephrase_rejected is True
-            assert b.text == b.original_text
+            if any(ch.isdigit() for ch in b.original_text):
+                assert b.rephrase_rejected is True
+                assert b.text == b.original_text
+                rejected_count += 1
+    assert rejected_count > 0

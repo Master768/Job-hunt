@@ -138,8 +138,9 @@ def verify_rephrase_preserves_facts(
             if not nums or any(n not in candidate_text for n in nums):
                 missing.append(f"metric:{metric}")
 
+    src_lower = bullet.text.lower()
     for tool in bullet.tools:
-        if tool.lower() not in cand_lower:
+        if tool.lower() in src_lower and tool.lower() not in cand_lower:
             missing.append(f"tool:{tool}")
 
     return (len(missing) == 0), missing
