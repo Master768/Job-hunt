@@ -3,7 +3,7 @@
 from pathlib import Path
 
 import yaml
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 
 class ProfileLinks(BaseModel):
@@ -25,6 +25,13 @@ class SummaryFact(BaseModel):
     text: str
     tags: list[str] = Field(default_factory=list)
 
+    @field_validator("text")
+    @classmethod
+    def _non_empty_text(cls, v: str) -> str:
+        if not v or not v.strip():
+            raise ValueError("Summary fact text must not be empty")
+        return v
+
 
 class EducationEntry(BaseModel):
     id: str
@@ -41,6 +48,13 @@ class ProjectBullet(BaseModel):
     tags: list[str] = Field(default_factory=list)
     metrics: list[str] = Field(default_factory=list)
     tools: list[str] = Field(default_factory=list)
+
+    @field_validator("text")
+    @classmethod
+    def _non_empty_text(cls, v: str) -> str:
+        if not v or not v.strip():
+            raise ValueError("Bullet text must not be empty")
+        return v
 
 
 class ProjectEntry(BaseModel):
@@ -78,18 +92,36 @@ class MasterResume(BaseModel):
 
     profile: Profile
     summary_facts: list[SummaryFact] = Field(default_factory=list)
-    education: list[EducationEntry] = Field(default_factory=list)
-    projects: list[ProjectEntry] = Field(default_factory=list)
-    skills: list[SkillEntry] = Field(default_factory=list)
+    education: list[EducationEntry] = Field(min_length=1)
+    projects: list[ProjectEntry] = Field(min_length=1)
+    skills: list[SkillEntry] = Field(min_length=1)
     selection_config: SelectionConfig = Field(default_factory=SelectionConfig)
 
     @model_validator(mode="after")
-    def _validate_skill_evidence_project_ids(self) -> "MasterResume":
-        known_ids = {p.id for p in self.projects}
+    def _validate_integrity(self) -> "MasterResume":
+        seen_projects: set[str] = set()
+        dup_projects: list[str] = []
+        seen_bullets: set[str] = set()
+        dup_bullets: list[str] = []
+
+        for proj in self.projects:
+            if proj.id in seen_projects:
+                dup_projects.append(proj.id)
+            seen_projects.add(proj.id)
+            for bullet in proj.bullets:
+                if bullet.id in seen_bullets:
+                    dup_bullets.append(bullet.id)
+                seen_bullets.add(bullet.id)
+
+        if dup_projects:
+            raise ValueError(f"Duplicate project id(s): {', '.join(dup_projects)}")
+        if dup_bullets:
+            raise ValueError(f"Duplicate bullet id(s): {', '.join(dup_bullets)}")
+
         unknown: list[str] = []
         for skill in self.skills:
             for proj_id in skill.evidence:
-                if proj_id not in known_ids:
+                if proj_id not in seen_projects:
                     unknown.append(f"{skill.name} -> {proj_id}")
         if unknown:
             raise ValueError(

@@ -39,6 +39,36 @@ def test_unknown_project_id_in_skill_evidence_fails_loudly() -> None:
         MasterResume.model_validate(raw)
 
 
+def test_bullet_with_no_text_fails_loudly() -> None:
+    raw = yaml.safe_load(MASTER_PATH.read_text(encoding="utf-8"))
+    raw["projects"][0]["bullets"][0]["text"] = "   "
+    with pytest.raises(ValidationError, match="Bullet text must not be empty"):
+        MasterResume.model_validate(raw)
+
+
+def test_duplicate_project_id_fails_loudly() -> None:
+    raw = yaml.safe_load(MASTER_PATH.read_text(encoding="utf-8"))
+    dup = dict(raw["projects"][0])
+    dup["bullets"] = []
+    raw["projects"].append(dup)
+    with pytest.raises(ValidationError, match="Duplicate project id"):
+        MasterResume.model_validate(raw)
+
+
+def test_duplicate_bullet_id_fails_loudly() -> None:
+    raw = yaml.safe_load(MASTER_PATH.read_text(encoding="utf-8"))
+    raw["projects"][1]["bullets"][0]["id"] = raw["projects"][0]["bullets"][0]["id"]
+    with pytest.raises(ValidationError, match="Duplicate bullet id"):
+        MasterResume.model_validate(raw)
+
+
+def test_missing_required_section_education_fails_loudly() -> None:
+    raw = yaml.safe_load(MASTER_PATH.read_text(encoding="utf-8"))
+    del raw["education"]
+    with pytest.raises(ValidationError, match="education"):
+        MasterResume.model_validate(raw)
+
+
 def test_render_resume_tex_preserves_layout_and_excludes_unproven_skills() -> None:
     orig_tex_before = ORIG_TEX_PATH.read_text(encoding="utf-8")
     orig_yaml_before = MASTER_PATH.read_text(encoding="utf-8")
