@@ -187,3 +187,30 @@ def test_subset_render_two_projects_three_bullets() -> None:
     assert "\n\n\n" not in rendered
     assert overflow is False
     assert est_lines > 0
+
+
+def test_inconsistent_skill_flags_fail_loudly() -> None:
+    raw = yaml.safe_load(MASTER_PATH.read_text(encoding="utf-8"))
+    raw["skills"][0]["needs_evidence"] = True  # has evidence AND needs_evidence=True
+    with pytest.raises(ValidationError, match="Inconsistent skill evidence flags"):
+        MasterResume.model_validate(raw)
+
+    raw2 = yaml.safe_load(MASTER_PATH.read_text(encoding="utf-8"))
+    raw2["skills"].append(
+        {"name": "GhostSkill", "category": "Programming", "evidence": [], "needs_evidence": False}
+    )
+    with pytest.raises(ValidationError, match="Inconsistent skill evidence flags"):
+        MasterResume.model_validate(raw2)
+
+
+def test_plain_unicode_math_and_currency_escaping(tmp_path: Path) -> None:
+    raw = yaml.safe_load(MASTER_PATH.read_text(encoding="utf-8"))
+    raw["projects"][0]["bullets"][0]["text"] = "Saved $5+$10; achieved 0.97 R² and ±0.25 error."
+    p = tmp_path / "unicode_math.yaml"
+    p.write_text(yaml.safe_dump(raw, sort_keys=False), encoding="utf-8")
+
+    master = load_master_resume(p)
+    rendered = render_resume_tex(master_resume_to_context(master))
+    assert r"\$5+\$10" in rendered
+    assert "$R^2$" in rendered
+    assert r"$\pm$" in rendered

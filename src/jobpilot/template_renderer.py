@@ -31,23 +31,12 @@ _LATEX_SPECIAL_RE = re.compile(
 )
 
 
-_INLINE_MATH_RE = re.compile(
-    r"\$(?:\\pm|R\^2|\\[a-zA-Z]+(?:\^\{?[0-9a-zA-Z]+\}?)?|[A-Za-z]\^[0-9a-zA-Z]+)\$"
-)
-
-
 def escape_latex(text: str) -> str:
-    """Single-pass escape of LaTeX special characters, preserving inline math like $\\pm$ or $R^2$."""
-    parts: list[str] = []
-    last = 0
-    for match in _INLINE_MATH_RE.finditer(text):
-        plain = text[last : match.start()]
-        parts.append(_LATEX_SPECIAL_RE.sub(lambda m: _LATEX_SPECIAL_MAP[m.group(0)], plain))
-        parts.append(match.group(0))
-        last = match.end()
-    tail = text[last:]
-    parts.append(_LATEX_SPECIAL_RE.sub(lambda m: _LATEX_SPECIAL_MAP[m.group(0)], tail))
-    return "".join(parts)
+    """Escape every LaTeX special character unconditionally, then map plain math symbols (±, R²)."""
+    # Normalize any legacy inline math tokens to plain Unicode before escaping every $
+    normalized = text.replace(r"$\pm$", "±").replace("$R^2$", "R²")
+    escaped = _LATEX_SPECIAL_RE.sub(lambda m: _LATEX_SPECIAL_MAP[m.group(0)], normalized)
+    return escaped.replace("±", r"$\pm$").replace("R²", "$R^2$")
 
 
 def _short_url_label(url: str) -> str:

@@ -119,10 +119,19 @@ class MasterResume(BaseModel):
             raise ValueError(f"Duplicate bullet id(s): {', '.join(dup_bullets)}")
 
         unknown: list[str] = []
+        inconsistent: list[str] = []
         for skill in self.skills:
+            if skill.needs_evidence and skill.evidence:
+                inconsistent.append(f"{skill.name} (needs_evidence=true but has evidence)")
+            elif not skill.needs_evidence and not skill.evidence:
+                inconsistent.append(f"{skill.name} (needs_evidence=false but evidence is empty)")
             for proj_id in skill.evidence:
                 if proj_id not in seen_projects:
                     unknown.append(f"{skill.name} -> {proj_id}")
+        if inconsistent:
+            raise ValueError(
+                f"Inconsistent skill evidence flags: {', '.join(inconsistent)}"
+            )
         if unknown:
             raise ValueError(
                 f"Unknown project id(s) in skills[*].evidence: {', '.join(unknown)}"
