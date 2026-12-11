@@ -1,0 +1,28 @@
+# Initiative epics for initiative-jobpilot (adopted verbatim from prd-jobpilot.md Epic Map)
+# Table order is build order. `id` is permanent, never reused.
+
+[[epic]]
+id = 1
+slug = "epic-multi-agent-orchestration-and-verification"
+title = "Multi-Agent Orchestration, Tailoring & Verification"
+description = "The 5-agent LangGraph pipeline executes typed Pydantic handoffs with AgentTrace telemetry, blocks 100% of red-team fabrications, and enforces 1-page ATS-safe PDF output, handing off the EvaluationReport and PDF to Epic 2 and AgentTrace telemetry to Epic 3."
+covers = ["E01"]
+okrs = ["OKR-1", "OKR-3", "OKR-4", "OKR-5"]
+
+[[epic]]
+id = 2
+slug = "epic-apply-handoff-and-tracker"
+title = "Apply-Page Handoff & Excel Tracker"
+description = "After Gate A approval, JobPilot saves the 1-page PDF, opens the job apply page in the browser, and idempotently logs the row as Saved in Excel for Gate B manual update, handing off the end-to-end Gate A/B walkthrough to Epic 3."
+covers = ["E02"]
+okrs = ["OKR-4"]
+after = [{ epic = 1, needs = "1-page tailored ATS-safe PDF and EvaluationReport ready for Gate A review" }]
+
+[[epic]]
+id = 3
+slug = "epic-multi-agent-evaluation-and-proof"
+title = "Multi-Agent Evaluation & Portfolio Proof"
+description = "Consuming Epic 1's hardened pipeline and AgentTrace telemetry plus Epic 2's Gate A/B walkthrough, this epic runs the live 25-JD OpenRouter benchmark, multi-model spread CLI, master_resume.yaml evidence pass, ATS round-trip check, and README.md proof."
+covers = ["E03"]
+okrs = ["OKR-2", "OKR-3", "OKR-5"]
+after = [{ epic = 1, needs = "hardened 5-agent pipeline and AgentTrace telemetry" }, { epic = 2, needs = "end-to-end Gate A/B walkthrough" }]
