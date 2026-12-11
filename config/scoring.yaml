@@ -24,3 +24,5 @@ selection:
   recency_bonus_weight: 0.10
   diversity_similarity_threshold: 0.78
   diversity_penalty: 0.30
+  candidate_bullets_per_project: 5
+  min_bullets_per_project: 2

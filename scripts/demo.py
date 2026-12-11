@@ -38,9 +38,9 @@ def main() -> int:
     eval_report = evaluate_resume_vs_jd(args.resume, jd_text, llm=llm, semantic_matcher=sem)
     print(f"   Score: {eval_report.overall_score:.1f}/100 | Verdict: {eval_report.verdict.value}")
 
-    print("2. Selecting & verifying grounded content...")
+    print("2. Selecting & verifying grounded content (adaptive fit-to-page)...")
     parsed_jd = parse_jd(jd_text, llm)  # type: ignore[arg-type]
-    selection = select_content(master, parsed_jd, semantic_matcher=sem)
+    selection = select_content(master, parsed_jd, semantic_matcher=sem, adaptive_fit=True)
 
     print("3. Rendering 1-page LaTeX/PDF & packaging artifacts...")
     artifacts = render_and_package(
@@ -55,6 +55,9 @@ def main() -> int:
     )
     print(f"   Output dir: {artifacts.output_dir}")
     print(f"   PDF:        {artifacts.pdf_path} ({artifacts.page_count} page, success={artifacts.compile_success})")
+    print(f"   Bullets:    {artifacts.final_bullet_count} kept | Dropped bullets: {len(artifacts.dropped_bullets)} | Dropped skills (page fit): {len(artifacts.dropped_skills)}")
+    print(f"   Summary:    {selection.summary}")
+    print("\n" + artifacts.before_after_path.read_text(encoding="utf-8"))
     return 0
 
 

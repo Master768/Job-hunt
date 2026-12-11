@@ -86,6 +86,37 @@ def test_one_page_enforcement_drops_lowest_bullet_on_overflow(tmp_path: Path) ->
     assert len(artifacts.dropped_bullets) >= 1
 
 
+def test_adaptive_fit_accounts_for_all_bullets_and_skills_dropped_section(tmp_path: Path) -> None:
+    master = load_master_resume(MASTER_PATH)
+    jd_text = JD_PATH.read_text(encoding="utf-8")
+    r_doc = load_resume(MASTER_PATH)
+    llm = OfflineHeuristicLLM(r_doc.raw_text)
+    sem = SemanticMatcher(embed_fn=_offline_embed)
+
+    parsed_jd = parse_jd(jd_text, llm)
+    unfitted = select_content(master, parsed_jd, semantic_matcher=sem, adaptive_fit=True)
+    unfitted_bullet_count = sum(len(p.bullets) for p in unfitted.projects)
+
+    artifacts = render_and_package(
+        master=master,
+        master_resume_path=MASTER_PATH,
+        base_tex_path=BASE_TEX_PATH,
+        jd_text=jd_text,
+        selection=unfitted,
+        company="TensorOps",
+        outputs_root=tmp_path,
+        llm=llm,
+        semantic_matcher=sem,
+    )
+
+    assert artifacts.compile_success is True
+    assert artifacts.page_count == 1
+    assert artifacts.final_bullet_count >= unfitted_bullet_count - len(artifacts.dropped_bullets)
+    sel_md = artifacts.selection_report_path.read_text(encoding="utf-8")
+    assert "## Skills Dropped" in sel_md
+    assert "needs_evidence" in sel_md
+
+
 def test_unverified_selection_blocks_render_and_export(tmp_path: Path) -> None:
     master = load_master_resume(MASTER_PATH)
     jd_text = JD_PATH.read_text(encoding="utf-8")

@@ -7,11 +7,16 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
+from jobpilot.config import load_scoring_config
 from jobpilot.llm.client import LLMClient
 from jobpilot.master_resume import MasterResume
 from jobpilot.matchers.semantic import SemanticMatcher
 from jobpilot.pipeline import evaluate_resume_vs_jd
-from jobpilot.selector import SelectionReport
+from jobpilot.selector import (
+    DroppedSkill,
+    SelectionReport,
+    _render_selection_markdown,
+)
 from jobpilot.template_renderer import (
     _short_url_label,
     compile_latex_tex,
@@ -31,7 +36,9 @@ class RenderArtifacts(BaseModel):
     before_after_path: Path
     diff_path: Path
     page_count: int | None = None
+    final_bullet_count: int = 0
     dropped_bullets: list[str] = Field(default_factory=list)
+    dropped_skills: list[str] = Field(default_factory=list)
     before_score: float = 0.0
     after_score: float = 0.0
     compile_success: bool = False
@@ -90,13 +97,18 @@ def selection_to_context(master: MasterResume, selection: SelectionReport) -> di
     }
 
 
-def _drop_lowest_scoring_bullet(selection: SelectionReport) -> str | None:
-    """Remove the lowest-scoring bullet from a project with >1 bullets; return description."""
+def _drop_lowest_scoring_bullet(
+    selection: SelectionReport, min_bullets: int = 2
+) -> str | None:
+    """Remove the lowest-scoring non-best bullet from a project with > min_bullets."""
     candidates: list[tuple[float, int, int]] = []
     for p_idx, proj in enumerate(selection.projects):
-        if len(proj.bullets) <= 1:
+        if len(proj.bullets) <= min_bullets:
             continue
+        best_b_idx = max(range(len(proj.bullets)), key=lambda i: proj.bullets[i].score)
         for b_idx, bullet in enumerate(proj.bullets):
+            if b_idx == best_b_idx:
+                continue  # never drop the project's best bullet
             candidates.append((bullet.score, p_idx, b_idx))
 
     if not candidates:
@@ -105,6 +117,30 @@ def _drop_lowest_scoring_bullet(selection: SelectionReport) -> str | None:
     removed = selection.projects[p_idx].bullets.pop(b_idx)
     proj_id = selection.projects[p_idx].id
     return f"{proj_id}/{removed.id}: {removed.text}"
+
+
+def _drop_lowest_priority_skill(selection: SelectionReport) -> str | None:
+    """Drop the lowest-priority (non-JD-matched first) skill for 1-page fit."""
+    # Prefer dropping non-JD-matched skills from the end of the largest group
+    candidates: list[tuple[int, int, int]] = []  # (is_jd_matched, -group_len, g_idx)
+    for g_idx, grp in enumerate(selection.skill_groups):
+        if len(grp.skills) <= 1:
+            continue
+        matched_set = set(grp.jd_matched_skills)
+        for s_idx in range(len(grp.skills) - 1, -1, -1):
+            skill_name = grp.skills[s_idx]
+            is_matched = 1 if skill_name in matched_set else 0
+            candidates.append((is_matched, -len(grp.skills), g_idx, s_idx))  # type: ignore[arg-type]
+
+    if not candidates:
+        return None
+    _, _, g_idx, s_idx = min(candidates, key=lambda x: (x[0], x[1]))  # type: ignore[misc]
+    grp = selection.skill_groups[g_idx]
+    removed_name = grp.skills.pop(s_idx)
+    selection.dropped_skills.append(
+        DroppedSkill(name=removed_name, category=grp.category, reason="page fit")
+    )
+    return f"{grp.category}: {removed_name}"
 
 
 def render_and_package(
@@ -133,6 +169,8 @@ def render_and_package(
 
     working = selection.model_copy(deep=True)
     dropped_bullets: list[str] = []
+    dropped_skills: list[str] = []
+    min_bullets = load_scoring_config().selection.min_bullets_per_project
 
     tex_source = render_resume_tex(selection_to_context(master, working))
     compile_res = compile_latex_tex(
@@ -141,10 +179,14 @@ def render_and_package(
 
     if master.selection_config.one_page_required and compile_res.success:
         while (compile_res.page_count or 1) > 1:
-            dropped = _drop_lowest_scoring_bullet(working)
-            if dropped is None:
-                break
-            dropped_bullets.append(dropped)
+            dropped = _drop_lowest_scoring_bullet(working, min_bullets=min_bullets)
+            if dropped is not None:
+                dropped_bullets.append(dropped)
+            else:
+                dropped_sk = _drop_lowest_priority_skill(working)
+                if dropped_sk is None:
+                    break
+                dropped_skills.append(dropped_sk)
             tex_source = render_resume_tex(selection_to_context(master, working))
             compile_res = compile_latex_tex(
                 tex_source, out_dir, stem="resume", docker_fallback=docker_fallback
@@ -155,9 +197,9 @@ def render_and_package(
     tex_path = out_dir / "resume.tex"
     tex_path.write_text(tex_source, encoding="utf-8")
 
-    # Save selection report
+    # Save selection report (re-render markdown so page-fit dropped_skills are included)
     sel_report_path = out_dir / "selection_report.md"
-    sel_md = working.markdown_summary
+    sel_md = _render_selection_markdown(working)
     if dropped_bullets:
         sel_md += "\n\n## Dropped Bullets (One-Page Enforcement)\n" + "\n".join(
             f"- {d}" for d in dropped_bullets
@@ -241,7 +283,9 @@ def render_and_package(
         before_after_path=before_after_path,
         diff_path=diff_path,
         page_count=compile_res.page_count,
+        final_bullet_count=sum(len(p.bullets) for p in working.projects),
         dropped_bullets=dropped_bullets,
+        dropped_skills=dropped_skills,
         before_score=before_eval.overall_score,
         after_score=after_eval.overall_score,
         compile_success=compile_res.success,

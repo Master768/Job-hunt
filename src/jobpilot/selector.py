@@ -2,6 +2,7 @@
 
 import re
 from collections import OrderedDict
+from typing import Literal
 
 import numpy as np
 from pydantic import BaseModel, Field
@@ -48,6 +49,12 @@ class SelectedSkillGroup(BaseModel):
     jd_matched_skills: list[str] = Field(default_factory=list)
 
 
+class DroppedSkill(BaseModel):
+    name: str
+    category: str
+    reason: Literal["needs_evidence", "category cap", "page fit"]
+
+
 class SelectionReport(BaseModel):
     job_title: str
     chosen_title: str
@@ -55,6 +62,7 @@ class SelectionReport(BaseModel):
     summary_fact_ids: list[str] = Field(default_factory=list)
     projects: list[SelectedProject] = Field(default_factory=list)
     skill_groups: list[SelectedSkillGroup] = Field(default_factory=list)
+    dropped_skills: list[DroppedSkill] = Field(default_factory=list)
     skill_gaps: list[str] = Field(default_factory=list)
     rephrasing_enabled: bool = False
     markdown_summary: str = ""
@@ -194,27 +202,59 @@ def _pick_closest_title(
     return title_options[best_idx]
 
 
+BANNED_SUMMARY_PHRASES: tuple[str, ...] = (
+    "experienced in",
+    "extensive experience",
+    "production",
+)
+
+
+def contains_banned_phrase(text: str) -> str | None:
+    """Return the first banned summary phrase found (case-insensitive), or None."""
+    low = text.lower()
+    for phrase in BANNED_SUMMARY_PHRASES:
+        if re.search(rf"\b{re.escape(phrase)}\b", low):
+            return phrase
+    return None
+
+
+def _verify_summary_against_facts(summary: str, facts: list[SummaryFact]) -> bool:
+    """Ensure summary has no banned phrases and every number comes from the selected facts."""
+    if contains_banned_phrase(summary) is not None:
+        return False
+    combined = " ".join(f.text for f in facts)
+    fact_nums = set(_NUMBER_RE.findall(combined))
+    return all(num in fact_nums for num in _NUMBER_RE.findall(summary))
+
+
 def _build_summary(
     facts: list[SummaryFact],
     chosen_title: str,
     parsed_jd: ParsedJD,
+    jd_query: str,
     jd_tokens: set[str],
+    top_project_tags: list[str],
     sem: SemanticMatcher,
     normalizer: SkillNormalizer,
+    sel_cfg: object,
     llm: LLMClient | None,
 ) -> tuple[str, list[str]]:
     if not facts:
         return f"Seeking {parsed_jd.title} roles.", []
 
     fact_texts = [f.text for f in facts]
-    vecs = sem._encode([f"{parsed_jd.title} {' '.join(parsed_jd.must_have_skills)}", *fact_texts])
+    vecs = sem._encode([jd_query, *fact_texts])
     jd_vec = vecs[0]
+    top_proj_tokens = {normalizer.normalize(t) for t in top_project_tags}
 
     scored_facts: list[tuple[float, SummaryFact]] = []
+    tag_w = getattr(sel_cfg, "tag_overlap_weight", 0.45)
+    emb_w = getattr(sel_cfg, "embedding_similarity_weight", 0.45)
     for i, fact in enumerate(facts):
         tag_ov = _tag_overlap_score(fact.tags, jd_tokens, normalizer)
         cos = float(np.clip(jd_vec @ vecs[i + 1], 0.0, 1.0))
-        scored_facts.append((0.5 * tag_ov + 0.5 * cos, fact))
+        proj_align = _tag_overlap_score(fact.tags, top_proj_tokens, normalizer)
+        scored_facts.append((tag_w * tag_ov + emb_w * cos + 0.15 * proj_align, fact))
 
     scored_facts.sort(key=lambda x: x[0], reverse=True)
     ordered_facts = [f for _, f in scored_facts[:4]]
@@ -223,11 +263,11 @@ def _build_summary(
     if llm is not None:
         facts_block = "\n".join(f"- [{f.id}] {f.text}" for f in ordered_facts)
         system_prompt = (
-            "Write a 2-3 sentence professional resume summary using ONLY the provided facts.\n"
+            "Write a 3-4 sentence professional resume summary combining ONLY the provided facts.\n"
             "Rules:\n"
-            "- Use active 'built' phrasing, NEVER 'experienced in'.\n"
-            "- Order highlights by relevance to the target job.\n"
-            "- Do NOT add any skill, number, or claim not in the facts."
+            "- Use active 'built' phrasing.\n"
+            "- NEVER use 'experienced in', 'extensive experience', or 'production'.\n"
+            "- Lead with the most JD-relevant fact and do NOT add any skill, number, or claim."
         )
         user_prompt = (
             f"Target Role: {parsed_jd.title}\n"
@@ -236,16 +276,20 @@ def _build_summary(
         )
         res = llm.complete_structured(system_prompt, user_prompt, _LLMSummaryOutput)
         candidate = res.summary.strip()
-        if candidate and "experienced in" not in candidate.lower():
+        if candidate and _verify_summary_against_facts(candidate, ordered_facts):
             return candidate, fact_ids
 
-    # Deterministic fallback in "built" voice
-    first = ordered_facts[0].text.strip().rstrip(".")
-    rest = [f.text.strip().rstrip(".") for f in ordered_facts[1:3]]
-    sentences = [f"{chosen_title} ({first})." if "student" in first.lower() else f"{chosen_title} who {first}."]
-    for r in rest:
-        s = r[0].upper() + r[1:] if r else r
-        sentences.append(f"{s}.")
+    # Deterministic 3-4 sentence fallback in "built" voice
+    sentences: list[str] = []
+    for idx, fact in enumerate(ordered_facts[:4]):
+        txt = fact.text.strip().rstrip(".")
+        if idx == 0:
+            if "student" in txt.lower():
+                sentences.append(f"{chosen_title} ({txt}).")
+            else:
+                sentences.append(f"{chosen_title} who {txt}.")
+        else:
+            sentences.append((txt[0].upper() + txt[1:] if txt else txt) + ".")
     return " ".join(sentences), fact_ids
 
 
@@ -282,6 +326,13 @@ def _render_selection_markdown(report: SelectionReport) -> str:
     for grp in report.skill_groups:
         lines.append(f"- **{grp.category}:** {', '.join(grp.skills)}")
 
+    lines.extend(["", "## Skills Dropped"])
+    if report.dropped_skills:
+        for ds in report.dropped_skills:
+            lines.append(f"- **{ds.name}** ({ds.category}) — `{ds.reason}`")
+    else:
+        lines.append("- None.")
+
     lines.extend(["", "## Skill Gaps (Never Added)"])
     if report.skill_gaps:
         for g in report.skill_gaps:
@@ -299,6 +350,7 @@ def select_content(
     normalizer: SkillNormalizer | None = None,
     config: ScoringConfig | None = None,
     rephrase: bool = False,
+    adaptive_fit: bool = False,
 ) -> SelectionReport:
     """Milestone 3: deterministically score & select top projects, bullets, skills, title, and summary."""
     cfg = config or load_scoring_config()
@@ -372,14 +424,17 @@ def select_content(
         base_s, tag_ov, emb_sim, recency, orig_idx, cand = remaining.pop(best_pos)
         chosen_raw.append((best_effective, tag_ov, emb_sim, recency, best_penalty, orig_idx, cand))
 
-    # Select bullets per chosen project (first=4, others=3)
+    # Select bullets per chosen project (adaptive_fit uses candidate_bullets_per_project, else 4/3/3)
     selected_projects: list[SelectedProject] = []
     for rank, (eff_score, tag_ov, emb_sim, recency, penalty, _, proj) in enumerate(chosen_raw):
-        bullet_limit = (
-            master.selection_config.bullets_per_project.first
-            if rank == 0
-            else master.selection_config.bullets_per_project.others
-        )
+        if adaptive_fit:
+            bullet_limit = sel_cfg.candidate_bullets_per_project
+        else:
+            bullet_limit = (
+                master.selection_config.bullets_per_project.first
+                if rank == 0
+                else master.selection_config.bullets_per_project.others
+            )
         scored_bullets: list[tuple[float, float, float, ProjectBullet]] = []
         for b in proj.bullets:
             b_tags = list(dict.fromkeys([*b.tags, *b.tools]))
@@ -439,9 +494,13 @@ def select_content(
     }
     verified_norms: set[str] = set()
     grouped: OrderedDict[str, list[tuple[bool, int, str]]] = OrderedDict()
+    dropped_skills: list[DroppedSkill] = []
 
     for order_idx, skill in enumerate(master.skills):
         if skill.needs_evidence or not skill.evidence:
+            dropped_skills.append(
+                DroppedSkill(name=skill.name, category=skill.category, reason="needs_evidence")
+            )
             continue
         s_norm = norm.normalize(skill.name)
         verified_norms.add(s_norm)
@@ -455,6 +514,10 @@ def select_content(
         # JD-relevant first, preserving original order within each tier
         items.sort(key=lambda x: (not x[0], x[1]))
         capped = items[:cap]
+        for _, _, overflow_name in items[cap:]:
+            dropped_skills.append(
+                DroppedSkill(name=overflow_name, category=cat, reason="category cap")
+            )
         skill_groups.append(
             SelectedSkillGroup(
                 category=cat,
@@ -470,8 +533,22 @@ def select_content(
             skill_gaps.append(jd_skill)
 
     chosen_title = _pick_closest_title(master.profile.title_options, parsed_jd.title, sem)
+    top_proj_tags = (
+        [*chosen_raw[0][6].tags, *chosen_raw[0][6].skills_demonstrated]
+        if chosen_raw
+        else []
+    )
     summary_text, fact_ids = _build_summary(
-        master.summary_facts, chosen_title, parsed_jd, jd_tokens, sem, norm, llm
+        master.summary_facts,
+        chosen_title,
+        parsed_jd,
+        jd_query,
+        jd_tokens,
+        top_proj_tags,
+        sem,
+        norm,
+        sel_cfg,
+        llm,
     )
 
     report = SelectionReport(
@@ -481,6 +558,7 @@ def select_content(
         summary_fact_ids=fact_ids,
         projects=selected_projects,
         skill_groups=skill_groups,
+        dropped_skills=dropped_skills,
         skill_gaps=skill_gaps,
         rephrasing_enabled=rephrase,
     )

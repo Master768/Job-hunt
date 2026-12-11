@@ -45,6 +45,8 @@ class SelectionScoringConfig(BaseModel):
     recency_bonus_weight: float = 0.10
     diversity_similarity_threshold: float = 0.78
     diversity_penalty: float = 0.30
+    candidate_bullets_per_project: int = 5
+    min_bullets_per_project: int = 2
 
 
 class ScoringConfig(BaseModel):

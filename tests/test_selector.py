@@ -9,7 +9,11 @@ from eval_harness.run_eval import _offline_embed
 from jobpilot.master_resume import ProjectBullet, load_master_resume
 from jobpilot.matchers.semantic import SemanticMatcher
 from jobpilot.schemas import ParsedJD, SeniorityLevel
-from jobpilot.selector import select_content, verify_rephrase_preserves_facts
+from jobpilot.selector import (
+    contains_banned_phrase,
+    select_content,
+    verify_rephrase_preserves_facts,
+)
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -102,10 +106,26 @@ def test_summary_uses_facts_and_built_voice() -> None:
     sem = SemanticMatcher(embed_fn=_offline_embed)
     report = select_content(master, _sample_rag_jd(), semantic_matcher=sem)
 
-    assert len(report.summary_fact_ids) >= 2
+    assert len(report.summary_fact_ids) >= 3
     assert "built" in report.summary.lower()
-    assert "experienced in" not in report.summary.lower()
+    assert contains_banned_phrase(report.summary) is None
     assert report.chosen_title == "AI/ML Engineer"
+    assert any(ds.reason == "needs_evidence" for ds in report.dropped_skills)
+
+
+def test_banned_phrases_rejected_in_llm_summary() -> None:
+    class BannedPhraseLLM:
+        def complete_structured(
+            self, system_prompt: str, user_prompt: str, response_model: type[T]
+        ) -> T:
+            return response_model.model_validate(
+                {"summary": "Extensive experience in production RAG systems."}
+            )
+
+    master = load_master_resume(MASTER_PATH)
+    sem = SemanticMatcher(embed_fn=_offline_embed)
+    report = select_content(master, _sample_rag_jd(), llm=BannedPhraseLLM(), semantic_matcher=sem)
+    assert contains_banned_phrase(report.summary) is None
 
 
 def test_verify_rephrase_preserves_facts_and_rejects_hallucinations() -> None:
