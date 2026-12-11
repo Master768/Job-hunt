@@ -1,0 +1,6 @@
+Title: Forward Deployed Software Engineer
+Company: Anduril Industries
+Seniority: mid
+Must-have: Active US Secret Clearance, Go, Python, C++, Distributed Systems
+Nice-to-have: Rust, AWS, Azure, Networking
+Responsibilities: Own software solutions spanning core mesh platforms and data interfaces; Deploy and test mission-critical capabilities onsite at military locations

@@ -1,5 +1,6 @@
-Title: Junior Salesforce Developer
-Seniority: junior
-Must-have: Apex, Visualforce, SOQL, Lightning
-Nice-to-have: JavaScript
-Responsibilities: Customize Salesforce CRM; Write Apex triggers
+Title: Mobile Android Engineer
+Company: SpaceX
+Seniority: mid
+Must-have: Kotlin, Jetpack Compose, Coroutines, Flow, Android Studio, Gradle
+Nice-to-have: iOS, Backend Development, A/B Testing
+Responsibilities: Craft intuitive Android user experiences; Build high-performance mobile systems; Collaborate with designers and backend engineers

@@ -1,5 +1,6 @@
-Title: Backend Engineer (Search)
-Seniority: mid
-Must-have: Python, Elasticsearch, Kafka, PostgreSQL
-Nice-to-have: FastAPI, Kubernetes
-Responsibilities: Build search indexing with Elasticsearch; Consume Kafka streams
+Title: Junior Software Engineer
+Company: Machina Cognita Technologies
+Seniority: junior
+Must-have: Python, Relational Databases, Docker, Kubernetes, Version Control
+Nice-to-have: Java, Golang, LLMs, Distributed Storage
+Responsibilities: Translate scientific concepts into working prototypes; Design and implement experimental features and MVPs; Develop backend services and APIs; Debug and profile complex systems

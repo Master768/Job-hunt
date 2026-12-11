@@ -1,5 +1,6 @@
-Title: Mid-Level ML Engineer
-Seniority: mid
-Must-have: Python, PyTorch, TensorFlow, SageMaker
-Nice-to-have: Docker, SQL
-Responsibilities: Train TensorFlow models; Deploy models on SageMaker
+Title: Senior AI Engineer, Headless
+Company: Amplitude
+Seniority: senior
+Must-have: LLMs, AI Agents, MCP, System Design, Production APIs, AI Evaluation
+Nice-to-have: CLI Tooling, SDKs, Information Retrieval, SEO
+Responsibilities: Drive strategy and architecture of MCP server and CLI; Build reliable APIs, developer tools, and agent-facing experiences; Design evals for LLM and agent systems

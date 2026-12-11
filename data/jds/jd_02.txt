@@ -1,5 +1,6 @@
-Title: Senior Backend & LLM Engineer
-Seniority: senior
-Must-have: Python, Large Language Models, FastAPI, AWS
-Nice-to-have: PyTorch, CI/CD
-Responsibilities: Design REST APIs in Python; Deploy LLM inference services on Kubernetes
+Title: Data Scientist
+Company: Antenna
+Seniority: mid
+Must-have: Python, SQL, dbt, BigQuery, Applied Statistics, Git
+Nice-to-have: Pandas, NumPy, Scikit-learn, Pydantic, LLM APIs
+Responsibilities: Investigate title and session attribution issues; Write and maintain dbt models and BigQuery SQL; Validate changes with before-and-after evidence; Run pre-release QA and triage anomalies

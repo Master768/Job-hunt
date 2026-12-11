@@ -1,5 +1,6 @@
-Title: AI Systems Architect
-Seniority: senior
-Must-have: RAG, Kubernetes, Python, AWS
-Nice-to-have: SQL, TypeScript
-Responsibilities: Built a production RAG pipeline; Deploy LLM inference services
+Title: Machine Learning Engineer
+Company: Engramme
+Seniority: mid
+Must-have: Python, PyTorch, MLOps, Model Serving, NLP, Embeddings, AWS, Docker
+Nice-to-have: LLMs, Prompt Engineering, Vector Databases, Recommendation Systems
+Responsibilities: Design and implement ML models for memory retrieval and ranking; Build ML infrastructure and training pipelines; Deploy and monitor models in production at scale; Work with vector databases and embedding systems

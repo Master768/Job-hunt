@@ -1,5 +1,6 @@
-Title: Senior Applied AI Engineer
-Seniority: senior
-Must-have: Large Language Models, Python, PyTorch, FastAPI
-Nice-to-have: PostgreSQL, AWS
-Responsibilities: Fine-tuned PyTorch NLP models; Built a production RAG pipeline
+Title: Staff Machine Learning Engineer
+Company: Clubhouse
+Seniority: staff
+Must-have: Python, SQL, BigQuery, XGBoost, LightGBM, Learning-to-Rank, A/B Testing
+Nice-to-have: Two-Tower Models, Social Graph, Real-Time Serving
+Responsibilities: Own ranking and recommendation models for Hallway feed; Build ML ranking from features and training through offline eval and online experiments; Define offline metrics and launch gates; Own ML strategy across Clubhouse

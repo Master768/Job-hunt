@@ -1,5 +1,6 @@
-Title: Staff Rust Systems Engineer
-Seniority: staff
-Must-have: Rust, Tokio, eBPF, Linux Kernel
-Nice-to-have: C, WebAssembly
-Responsibilities: Build kernel telemetry in eBPF; Optimize async Rust runtime
+Title: Android Developer
+Company: Rare Candy
+Seniority: junior
+Must-have: Kotlin, Jetpack Compose, Android Development, GraphQL
+Nice-to-have: Trading Card Marketplace
+Responsibilities: Build and improve Android features; Integrate with GraphQL APIs; Fix bugs and raise quality bar for Android app

@@ -1,0 +1,83 @@
+\documentclass[10pt]{article}
+\usepackage{cmap}
+\pdfgentounicode=1
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{mathptmx}
+\usepackage[letterpaper,top=0.62in,bottom=0.62in,left=0.65in,right=0.65in]{geometry}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\setlength{\tabcolsep}{0pt}
+\urlstyle{same}
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+\emergencystretch=2em
+
+\newcommand{\sectionheading}[1]{%
+  \vspace{0.78em}%
+  {\large\bfseries #1}\par\vspace{0.10em}%
+  \hrule height 0.35pt\vspace{0.38em}%
+}
+
+\newcommand{\skillitem}[2]{%
+  \item \textbf{#1:} #2
+}
+
+\newcommand{\projectheading}[2]{%
+  \vspace{0.22em}%
+  \textbf{#1}\hfill #2\par\vspace{0.18em}%
+}
+
+\newcommand{\educationentry}[4]{%
+  \textbf{#1}\hfill #2\par
+  #3\hfill #4\par
+  \vspace{0.28em}%
+}
+
+\begin{document}
+\fontsize{10.5}{12.5}\selectfont
+
+\begin{tabular*}{\textwidth}{@{}l@{\extracolsep{\fill}}r@{}}
+{\LARGE\bfseries \VAR{name}} & \href{mailto:\VAR{email}}{\VAR{email}} \\
+\VAR{title} & \VAR{phone} \\
+\BLOCK{if linkedin_url}
+& \href{\VAR{linkedin_url}}{\VAR{linkedin_label}} \\
+\BLOCK{endif}
+\BLOCK{if github_url}
+& \href{\VAR{github_url}}{\VAR{github_label}} \\
+\BLOCK{endif}
+\BLOCK{if portfolio_url}
+& \href{\VAR{portfolio_url}}{\VAR{portfolio_label}} \\
+\BLOCK{endif}
+\end{tabular*}
+
+\sectionheading{Professional Summary}
+\VAR{summary}
+
+\sectionheading{Education}
+\BLOCK{for edu in education}
+\educationentry{\VAR{edu.institution}}{\VAR{edu.dates}}{\VAR{edu.degree}\BLOCK{if edu.cgpa} \textbar{} CGPA: \VAR{edu.cgpa}\BLOCK{endif}}{\VAR{edu.location}}
+\BLOCK{endfor}
+
+\sectionheading{Projects}
+\BLOCK{for proj in projects}
+\projectheading{\VAR{proj.name}\BLOCK{if proj.live_demo_url} \textbar{} \href{\VAR{proj.live_demo_url}}{Live Demo}\BLOCK{endif}\BLOCK{if proj.github_url} \textbar{} \href{\VAR{proj.github_url}}{GitHub}\BLOCK{endif}}{\VAR{proj.dates}}
+\begin{itemize}[leftmargin=1.18em,label=\textbullet,itemsep=0.12em,topsep=0.12em,parsep=0pt,partopsep=0pt]
+\BLOCK{for bullet in proj.bullets}
+  \item \VAR{bullet}
+\BLOCK{endfor}
+\end{itemize}
+\BLOCK{endfor}
+
+\sectionheading{Skills}
+\begin{itemize}[leftmargin=1.18em,label=\textbullet,itemsep=0.12em,topsep=0.12em,parsep=0pt,partopsep=0pt]
+\BLOCK{for group in skill_groups}
+  \skillitem{\VAR{group.category}}{\VAR{group.items_joined}}
+\BLOCK{endfor}
+\end{itemize}
+
+\end{document}

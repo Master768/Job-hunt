@@ -1,5 +1,6 @@
-Title: Senior Python Engineer
-Seniority: senior
-Must-have: Python, FastAPI, PostgreSQL, Docker
-Nice-to-have: Kubernetes, CI/CD
-Responsibilities: Designed REST APIs in Python; Automated integration testing
+Title: Junior Machine Learning Engineer
+Company: Machina Cognita Technologies
+Seniority: junior
+Must-have: Python, PyTorch, Statistics, Linear Algebra, Version Control
+Nice-to-have: TensorFlow, JAX, Reinforcement Learning, Computer Vision, LLMs
+Responsibilities: Build proof-of-concept prototypes and client demonstrations; Design, develop, and deploy scalable machine learning systems; Build and train models for computer vision, RL, and LLM-enabled applications; Profile and debug models for performance, reliability, and bias
