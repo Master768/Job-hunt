@@ -1,0 +1,22 @@
+# Python / virtual environments
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Local caches & databases
+.jobpilot_cache/
+*.sqlite
+*.sqlite3
+*.db
+
+# Generated outputs & ephemeral BMad render cache
+outputs/
+_bmad/render/
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
