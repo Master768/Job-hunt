@@ -5,24 +5,24 @@
 id = 1
 slug = "epic-multi-agent-orchestration-and-verification"
 title = "Multi-Agent Orchestration, Tailoring & Verification"
-description = "The 5-agent LangGraph pipeline executes typed Pydantic handoffs with AgentTrace telemetry, blocks 100% of red-team fabrications, and enforces 1-page ATS-safe PDF output, handing off the EvaluationReport and PDF to Epic 2 and AgentTrace telemetry to Epic 3."
+description = "The 5-agent LangGraph pipeline executes typed Pydantic handoffs with AgentTrace telemetry, blocks 100% of red-team fabrications, and enforces 1-page ATS-safe PDF output, handing off shared Pydantic contracts, scorer, verifier, and PDF renderer to Epic 2 and AgentTrace telemetry to Epic 3."
 covers = ["E01"]
 okrs = ["OKR-1", "OKR-3", "OKR-4", "OKR-5"]
 
 [[epic]]
 id = 2
-slug = "epic-apply-handoff-and-tracker"
-title = "Apply-Page Handoff & Excel Tracker"
-description = "After Gate A approval, JobPilot saves the 1-page PDF, opens the job apply page in the browser, and idempotently logs the row as Saved in Excel for Gate B manual update, handing off the end-to-end Gate A/B walkthrough to Epic 3."
+slug = "epic-zero-key-skill-and-ingestion"
+title = "Zero-Key Skill, MCP & Multi-Resume Ingestion"
+description = "Consuming Epic 1's shared Pydantic contracts, scorer, verifier, and PDF renderer, this epic delivers a portable jobpilot Skill and local MCP tools for Antigravity/Claude Code/Cowork ($0 API key) with multi-resume ingestion/deduplication and chat JD eligibility + 1-page PDF output, handing off Skill+MCP parity to Epic 3."
 covers = ["E02"]
 okrs = ["OKR-4"]
-after = [{ epic = 1, needs = "1-page tailored ATS-safe PDF and EvaluationReport ready for Gate A review" }]
+after = [{ epic = 1, needs = "shared Pydantic contracts, deterministic scorer, verifier, and 1-page PDF renderer" }]
 
 [[epic]]
 id = 3
 slug = "epic-multi-agent-evaluation-and-proof"
 title = "Multi-Agent Evaluation & Portfolio Proof"
-description = "Consuming Epic 1's hardened pipeline and AgentTrace telemetry plus Epic 2's Gate A/B walkthrough, this epic runs the live 25-JD OpenRouter benchmark, multi-model spread CLI, master_resume.yaml evidence pass, ATS round-trip check, and README.md proof."
+description = "Consuming Epic 1's hardened pipeline and AgentTrace telemetry plus Epic 2's Skill+MCP parity, this epic runs the live 25-JD OpenRouter benchmark, multi-model spread CLI, master_resume.yaml evidence pass, ATS round-trip check, and README.md proof."
 covers = ["E03"]
 okrs = ["OKR-2", "OKR-3", "OKR-5"]
-after = [{ epic = 1, needs = "hardened 5-agent pipeline and AgentTrace telemetry" }, { epic = 2, needs = "end-to-end Gate A/B walkthrough" }]
+after = [{ epic = 1, needs = "hardened 5-agent pipeline and AgentTrace telemetry" }, { epic = 2, needs = "Zero-Key Skill+MCP parity check against shared contracts" }]

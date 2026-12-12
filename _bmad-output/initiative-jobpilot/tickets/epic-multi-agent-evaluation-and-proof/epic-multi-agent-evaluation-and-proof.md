@@ -8,7 +8,7 @@ okrs: ["OKR-2", "OKR-3", "OKR-5"]
 invariants: ["INV-01", "INV-02", "INV-04", "INV-05", "INV-06"]
 sources: ["_bmad-output/initiative-jobpilot/initiative-jobpilot.md", "_bmad-output/initiative-jobpilot/prd-jobpilot.md"]
 companions: []
-after: ["epic-multi-agent-orchestration-and-verification", "epic-apply-handoff-and-tracker"]
+after: ["epic-multi-agent-orchestration-and-verification", "epic-zero-key-skill-and-ingestion"]
 refined: false
 risk: medium
 ---
@@ -17,7 +17,7 @@ risk: medium
 
 ## Description
 
-Consumes Epic 1's hardened 5-agent pipeline and `AgentTrace` telemetry plus Epic 2's end-to-end Gate A/B walkthrough to execute the `master_resume.yaml` evidence pass, run the live 25-JD OpenRouter benchmark (`eval_harness/run_eval.py`) with confusion matrix and multi-model spread CLI, re-run `E01` red-team and `OKR-3` ATS round-trip checks, and publish recruiter-ready benchmark tables and architecture proof in `README.md`.
+Consumes Epic 1's hardened 5-agent pipeline and `AgentTrace` telemetry plus Epic 2's Skill+MCP contract parity to execute the `master_resume.yaml` evidence pass, run the live 25-JD OpenRouter benchmark (`eval_harness/run_eval.py`) with confusion matrix and multi-model spread CLI, re-run `E01` red-team and `OKR-3` ATS round-trip checks, and publish recruiter-ready benchmark tables and architecture proof in `README.md`.
 
 ## Outcome
 

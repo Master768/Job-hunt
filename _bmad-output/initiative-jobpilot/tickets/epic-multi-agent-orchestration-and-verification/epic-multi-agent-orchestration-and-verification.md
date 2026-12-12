@@ -17,7 +17,7 @@ risk: medium
 
 ## Description
 
-Hardens the 5-agent LangGraph pipeline (`jd_analyst`, `evidence_judge`, `strategist`, `auditor`, `packager`) with typed Pydantic handoffs, `AgentTrace` telemetry, failure-injection orchestration tests, an expanded 15-attack red-team suite, and 1-page ATS-safe PDF enforcement. Hands off `EvaluationReport` and the 1-page PDF to Epic 2 (`epic-apply-handoff-and-tracker`) and `AgentTrace` telemetry to Epic 3 (`epic-multi-agent-evaluation-and-proof`).
+Hardens the 5-agent LangGraph pipeline (`jd_analyst`, `evidence_judge`, `strategist`, `auditor`, `packager`) with typed Pydantic handoffs, `AgentTrace` telemetry, failure-injection orchestration tests, an expanded 15-attack red-team suite, and 1-page ATS-safe PDF enforcement. Hands off shared Pydantic contracts, scorer, verifier, and 1-page PDF renderer to Epic 2 (`epic-zero-key-skill-and-ingestion`) and `AgentTrace` telemetry to Epic 3 (`epic-multi-agent-evaluation-and-proof`).
 
 ## Outcome
 
