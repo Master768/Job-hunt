@@ -1,6 +1,0 @@
-Title: Sr Data Scientist
-Company: Public
-Seniority: senior
-Must-have: Python, SQL, Snowflake, Causal Inference, A/B Testing, Scikit-learn
-Nice-to-have: dbt, Braze, LaunchDarkly, Uplift Modeling
-Responsibilities: Build and maintain predictive models for churn and LTV; Measure incrementality using holdouts and lift tests; Design and analyze A/B tests; Monitor model performance in Snowflake

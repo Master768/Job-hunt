@@ -1,6 +1,0 @@
-Title: Junior Software Engineer
-Company: Machina Cognita Technologies
-Seniority: junior
-Must-have: Python, Relational Databases, Docker, Kubernetes, Version Control
-Nice-to-have: Java, Golang, LLMs, Distributed Storage
-Responsibilities: Translate scientific concepts into working prototypes; Design and implement experimental features and MVPs; Develop backend services and APIs; Debug and profile complex systems

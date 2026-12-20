@@ -1,6 +1,0 @@
-Title: Data Engineer
-Company: Campfire
-Seniority: mid
-Must-have: Python, NextJS, React, Data Pipelines, AI Agents
-Nice-to-have: Snowflake, LLM Systems, ERP
-Responsibilities: Design and build pipelines moving customer financial data; Ship features on AI agent driving customer implementations; Build shared agent stack

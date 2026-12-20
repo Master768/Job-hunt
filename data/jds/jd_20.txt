@@ -1,6 +1,0 @@
-Title: Android Engineer, Plugin Developer Platform
-Company: OpenAI
-Seniority: senior
-Must-have: Kotlin, Android Development, Mobile SDKs, Backend APIs
-Nice-to-have: Model Context Protocol, AI Plugins
-Responsibilities: Build Android experiences for plugins, connectors, and interactive apps; Develop reusable Android components and developer APIs; Improve app performance and testing

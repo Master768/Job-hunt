@@ -1,6 +1,0 @@
-Title: Senior Android Engineer
-Company: Ondo Finance
-Seniority: senior
-Must-have: Kotlin, Android SDK, Jetpack Compose, React Native, TypeScript, Google Play
-Nice-to-have: Biometrics, Push Notifications, CI/CD, Financial Products
-Responsibilities: Build and ship Android features with Kotlin; Connect native Android capabilities to React Native layer; Own Google Play release and crash monitoring

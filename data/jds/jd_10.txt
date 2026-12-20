@@ -1,6 +1,0 @@
-Title: Applied AI Engineer
-Company: OpenAI
-Seniority: senior
-Must-have: Python, Enterprise AI Deployment, AI Evaluation, System Architecture, Security Governance
-Nice-to-have: JavaScript, TypeScript, Agents, Retrieval
-Responsibilities: Partner directly with enterprise customers to design and deploy AI systems; Build prototypes, evaluation harnesses, and production accelerators; Navigate reliability, observability, security, privacy, and cost

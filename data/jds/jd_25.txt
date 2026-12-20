@@ -1,6 +1,0 @@
-Title: Data Engineer
-Company: Pika
-Seniority: mid
-Must-have: Python, SQL, Airflow, BigQuery, Snowflake, Data Warehousing, ETL
-Nice-to-have: Go, Node.js, PostgreSQL, Redis, Docker, Kubernetes, Kafka
-Responsibilities: Design, develop, and maintain scalable data pipelines and ETL workflows; Build and optimize data infrastructure for analytics and ML; Implement monitoring and data quality practices

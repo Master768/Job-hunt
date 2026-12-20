@@ -57,46 +57,37 @@ git clone https://github.com/Master768/Job-hunt.git .
 3. **Fast Local MCP Server**: [.mcp.json](.mcp.json) registers `jobpilot.mcp_server` locally using fast deterministic trigram embeddings by default (no slow PyTorch model load) and in-chat `parsed_jd_json` parsing with no external API keys.
 4. **Paste JD → Verified 1-Page PDF**: Paste any JD in chat to get an `apply` / `tailor first` / `skip` verdict and a verified 1-page ATS-safe PDF (with human confirmation at Gate A & Gate B).
 
-### Windows (Local Development)
+### Local Python & MCP Setup
 1. **Python 3.11+ & `uv`**:
    ```powershell
    $env:UV_LINK_MODE = "copy"
-   uv sync --extra dev
+   uv sync
    ```
 2. **LaTeX (`pdflatex` or `tectonic`)**:
    - Install **MiKTeX** (`winget install MiKTeX.MiKTeX`) or **Tectonic** (`winget install Tectonic.Tectonic`).
    - Run `pdflatex --enable-installer -interaction=nonstopmode sample_resume.tex` once so MiKTeX installs `cmap`, `mathptmx`, `geometry`, `enumitem`, and `hyperref`.
-3. **LLM API Key** (for live LLM mode; optional for offline tests/demo):
+3. **Optional External LLM Key** *(only if you want to override the built-in IDE chat / `ZeroKeyLLM` mode)*:
    ```powershell
    $env:OPENAI_API_KEY = "sk-..."
    $env:JOBPILOT_LLM_MODEL = "openai/gpt-4o-mini"
    ```
 
-### Docker & Cloud Run
-See [docs/deployment.md](docs/deployment.md) and [Dockerfile](Dockerfile) (`python:3.11-slim` + TeX Live, no secrets baked into the image, `--min-instances 0` scale-to-zero).
-
 ---
 
 ## Usage
 
-### Task Runner (`tasks.ps1`)
 ```powershell
-.\tasks.ps1 lint     # ruff check
-.\tasks.ps1 test     # pytest -v (52 tests)
-.\tasks.ps1 eval     # 25-JD offline evaluation harness
-.\tasks.ps1 demo     # end-to-end demo on data/jds/jd_01.txt
-.\tasks.ps1 api      # FastAPI server on :8000
-.\tasks.ps1 ui       # Streamlit UI
-.\tasks.ps1 mcp      # FastMCP stdio server
-```
+# Evaluate resume vs JD via CLI
+.venv\Scripts\python.exe -m jobpilot.evaluate --resume master_resume.yaml --jd path/to/jd.txt
 
-### CLI & API Examples
-```powershell
-# Evaluate resume vs JD
-.venv\Scripts\python.exe -m jobpilot.evaluate --resume master_resume.yaml --jd data/jds/jd_01.txt
-
-# FastAPI endpoints: POST /evaluate, POST /tailor, POST /applications, GET /applications, PATCH /applications/status
+# FastAPI server: POST /evaluate, POST /tailor, POST /applications, GET /applications, PATCH /applications/status
 .venv\Scripts\uvicorn.exe jobpilot.api:app --reload
+
+# Streamlit UI
+.venv\Scripts\streamlit.exe run src/jobpilot/ui.py
+
+# FastMCP stdio server
+.venv\Scripts\python.exe -m jobpilot.mcp_server
 ```
 MCP tool schemas are documented in [docs/mcp_tools.md](docs/mcp_tools.md) with sample client config in [config/mcp_servers.example.json](config/mcp_servers.example.json).
 

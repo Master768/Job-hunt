@@ -1,6 +1,0 @@
-Title: Staff Software Engineer (India)
-Company: Supa Health
-Seniority: staff
-Must-have: TypeScript, PostgreSQL, System Architecture, Multi-tenancy, HIPAA Security
-Nice-to-have: Agentic AI, LLM Systems, Healthcare
-Responsibilities: Own architectural calls for agent platform and data flows; Set quality bar for code reviews, testing, and observability; Ship production code and milestones

@@ -1,6 +1,0 @@
-Title: Applied AI Engineer Intern
-Company: Goaly
-Seniority: intern
-Must-have: Python, Computer Science, Machine Learning, LLMs
-Nice-to-have: Distributed Systems, GPUs, Databases, Open Source
-Responsibilities: Build applied AI projects end-to-end from prototyping to evaluation and rollout; Create agentic systems including tool use, workflows, and memory; Design evaluations, datasets, and feedback loops to measure model and agent performance

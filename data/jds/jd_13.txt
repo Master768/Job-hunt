@@ -1,6 +1,0 @@
-Title: Software Engineer I, Fullstack
-Company: Affirm
-Seniority: junior
-Must-have: Python, React, REST APIs, Software Testing
-Nice-to-have: Vue, Kotlin, Code Review
-Responsibilities: Ship web apps using declarative UI frameworks like React or Vue; Design, develop, and launch APIs at scale using Python or Kotlin; Write clear, well-tested, extensible code

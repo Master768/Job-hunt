@@ -1,6 +1,0 @@
-Title: Applied AI Engineer
-Company: Baseten
-Seniority: mid
-Must-have: Python, Machine Learning Pipelines, Model Deployment, Production Software Engineering
-Nice-to-have: Docker, Whisper, ComfyUI, Pre-sales Solution Engineering
-Responsibilities: Develop and maintain production software systems in Python; Partner with customers to architect, build, and deploy AI applications; Turn vague objectives into clear specs and PoCs; Optimize and enhance AI/ML projects

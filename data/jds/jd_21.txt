@@ -1,6 +1,0 @@
-Title: Forward Deployed Engineer
-Company: SpaceX
-Seniority: senior
-Must-have: Python, TypeScript, Production AI Agents, Eval Harnesses, Retrieval Systems
-Nice-to-have: MCP Servers, CI/CD, Customer Discovery
-Responsibilities: Embed with customer teams to ship production AI systems; Build systems around the model including tools, MCP servers, retrieval, and evals; Measure business outcomes

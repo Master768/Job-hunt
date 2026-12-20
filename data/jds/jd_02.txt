@@ -1,6 +1,0 @@
-Title: Data Scientist
-Company: Antenna
-Seniority: mid
-Must-have: Python, SQL, dbt, BigQuery, Applied Statistics, Git
-Nice-to-have: Pandas, NumPy, Scikit-learn, Pydantic, LLM APIs
-Responsibilities: Investigate title and session attribution issues; Write and maintain dbt models and BigQuery SQL; Validate changes with before-and-after evidence; Run pre-release QA and triage anomalies

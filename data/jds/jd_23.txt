@@ -1,6 +1,0 @@
-Title: Solutions Engineer, India
-Company: Cartesia
-Seniority: senior
-Must-have: Solutions Engineering, Pre-sales, Python, REST APIs, Enterprise Architecture
-Nice-to-have: Voice AI, LiveKit, SIP, Contact Center Platforms
-Responsibilities: Own technical sales cycle on enterprise deals; Scope and deliver POCs end to end; Run technical conversations on GPU sizing, VPC, and data residency

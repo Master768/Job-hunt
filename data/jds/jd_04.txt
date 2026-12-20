@@ -1,6 +1,0 @@
-Title: Associate Machine Learning Engineer
-Company: ImagineArt
-Seniority: junior
-Must-have: Python, Machine Learning, PyTorch, NumPy, Pandas, Scikit-learn, Deep Learning
-Nice-to-have: Generative AI, LLMs, Hugging Face, Git, CUDA
-Responsibilities: Develop, train, evaluate, and improve machine learning models; Perform data preprocessing, feature engineering, model evaluation, and error analysis; Build and maintain ML training and inference pipelines; Benchmark models against performance and quality metrics

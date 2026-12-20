@@ -1,6 +1,0 @@
-Title: Senior Software Engineer I (Backend)
-Company: Apollo
-Seniority: senior
-Must-have: Backend Development, Distributed Systems, RESTful Services, Database Modeling, Observability
-Nice-to-have: GCP, Kubernetes, Docker, MongoDB, Redis, Ruby on Rails, Machine Learning
-Responsibilities: Design and implement highly scalable backend services with monitoring and alerting; Drive full SDLC from architecture to QA and maintenance; Mentor others on best practices
