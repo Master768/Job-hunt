@@ -48,7 +48,10 @@ flowchart TB
 ## Setup
 
 ### Zero-Key AI Chat Quickstart (\$0 API Key)
-Clone the repo and open it in **Antigravity, Claude Code, Cowork, Codex, or Cursor**—no external OpenAI/OpenRouter API key is required:
+Clone the repo directly into your target folder (note the trailing `.` so all files land in the same folder without a nested subfolder) and open it in **Antigravity, Claude Code, Cowork, Codex, or Cursor**—no external OpenAI/OpenRouter API key is required:
+```powershell
+git clone https://github.com/Master768/Job-hunt.git .
+```
 1. **Auto-Recognized Persona**: Root [AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md), and [.agents/skills/jobpilot/SKILL.md](.agents/skills/jobpilot/SKILL.md) automatically configure the **JobPilot** persona on open.
 2. **Zero-Key MCP Server**: [.mcp.json](.mcp.json) registers `jobpilot.mcp_server` locally. The host chat model parses JDs into `ParsedJD` JSON (`parsed_jd_json`) for \$0, or the server falls back to `ZeroKeyLLM` + deterministic trigram embeddings.
 3. **Multi-Resume Ingestion**: Share 1+ existing resumes (`.pdf`, `.tex`, `.md`, `.txt`, `.yaml`) in chat to deduplicate bullets and build `master_resume.yaml` via `ingest_resume` (unbacked skills are flagged `needs_evidence: true`).
