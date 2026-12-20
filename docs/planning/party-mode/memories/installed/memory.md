@@ -1,4 +1,0 @@
-- (dynamic) Winston and Amelia clash over linear 5-agent graph vs lightweight resilience; Murat and Mary push hard on live 25-JD evals and the 16 unbacked skills.
-- (moment) Ravin pivoted the room onto zero-API-key adoption: letting people run JobPilot inside Antigravity, Claude Code, or Cowork.
-- (outcome) Ravin defined two audiences: personal 25-JD benchmark for himself, and zero-key Skill+MCP workflow for external users who upload multiple resumes to auto-build/dedupe master_resume.yaml.
-- (outcome) Ravin paused Excel/Google Sheets tracker to focus on two pillars: zero-key Skill+MCP resume ingestion/eligibility/tailoring for users, and multi-agent orchestration + 25-JD eval metrics for his own resume.
