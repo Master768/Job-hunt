@@ -164,3 +164,14 @@ class EvaluateRequest(BaseModel):
     resume_path: str | None = None
     jd_text: str | None = None
     jd_url: str | None = None
+
+
+class AgentTrace(BaseModel):
+    """Per-agent execution telemetry recorded in MultiAgentState."""
+
+    agent_name: str
+    model_used: str
+    finish_reason: str | None = None
+    retries: int = 0
+    cache_hit: bool = False
+    latency_ms: float = Field(default=0.0, ge=0.0)

@@ -1,9 +1,10 @@
 """Evidence Judge Agent: verifies resume evidence and runs pure-Python scorer."""
 
+import time
 from pathlib import Path
 from typing import Any
 
-from jobpilot.agents.base import AgentMessage, MultiAgentState
+from jobpilot.agents.base import AgentMessage, MultiAgentState, build_agent_trace, llm_call_count
 from jobpilot.agents.evidence_judge.matchers.semantic import SemanticMatcher
 from jobpilot.agents.evidence_judge.pipeline import evaluate_resume_vs_jd
 from jobpilot.core.llm.client import LLMClient
@@ -24,11 +25,20 @@ class EvidenceJudgeAgent:
         self.semantic_matcher = semantic_matcher
 
     def run(self, state: MultiAgentState) -> dict[str, Any]:
+        prior_calls = llm_call_count(self.llm)
+        start = time.perf_counter()
         report = evaluate_resume_vs_jd(
             resume_source=Path(state["master_resume_path"]),
             jd_source=state["jd_text"],
             llm=self.llm,
             semantic_matcher=self.semantic_matcher,
+        )
+        elapsed_ms = (time.perf_counter() - start) * 1000.0
+        trace = build_agent_trace(
+            self.name,
+            llm=self.llm,
+            elapsed_ms=elapsed_ms,
+            prior_call_count=prior_calls,
         )
         next_agent = (
             "Supervisor(STOP)"
@@ -48,4 +58,4 @@ class EvidenceJudgeAgent:
                 payload_keys=["evaluation"],
             )
         )
-        return {"evaluation": report, "messages": msgs}
+        return {"evaluation": report, "messages": msgs, "traces": [trace]}

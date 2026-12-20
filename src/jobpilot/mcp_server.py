@@ -17,8 +17,10 @@ from jobpilot.agents.packager.tracker import (
 )
 from jobpilot.agents.strategist.selector import SelectionReport
 from jobpilot.agents.strategist.selector import select_content as _select_content
+from jobpilot.core.ingest import ingest_resumes as _ingest_resumes
 from jobpilot.core.llm.client import LiteLLMClient, LLMClient
-from jobpilot.core.loaders import load_jd_text
+from jobpilot.core.llm.zero_key import ZeroKeyLLM, has_external_llm_key, trigram_embed
+from jobpilot.core.loaders import load_jd_text, load_resume
 from jobpilot.core.master_resume import load_master_resume
 from jobpilot.core.schemas import ParsedJD
 
@@ -29,22 +31,40 @@ _LLM_OVERRIDE: LLMClient | None = None
 _SEM_OVERRIDE: SemanticMatcher | None = None
 
 
-def _get_llm() -> LLMClient:
-    return _LLM_OVERRIDE if _LLM_OVERRIDE is not None else LiteLLMClient()
+def _get_llm(resume_text: str = "") -> LLMClient:
+    if _LLM_OVERRIDE is not None:
+        return _LLM_OVERRIDE
+    if has_external_llm_key():
+        return LiteLLMClient()
+    return ZeroKeyLLM(resume_text=resume_text)
 
 
 def _get_sem() -> SemanticMatcher:
-    return _SEM_OVERRIDE if _SEM_OVERRIDE is not None else SemanticMatcher()
+    if _SEM_OVERRIDE is not None:
+        return _SEM_OVERRIDE
+    try:
+        import sentence_transformers  # noqa: F401
+
+        return SemanticMatcher()
+    except ImportError:
+        return SemanticMatcher(embed_fn=trigram_embed)
 
 
 @mcp.tool()
-def evaluate_resume(resume_path: str, jd_text_or_url: str) -> dict[str, Any]:
+def evaluate_resume(
+    resume_path: str,
+    jd_text_or_url: str,
+    parsed_jd_json: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     """Evaluate a resume (master_resume.yaml or .tex) against a JD (text or URL)."""
+    r_path = Path(resume_path)
+    raw_text = load_resume(r_path).raw_text if r_path.exists() else ""
     report = evaluate_resume_vs_jd(
-        resume_source=Path(resume_path),
+        resume_source=r_path,
         jd_source=jd_text_or_url,
-        llm=_get_llm(),
+        llm=_get_llm(raw_text),
         semantic_matcher=_get_sem(),
+        parsed_jd=ParsedJD.model_validate(parsed_jd_json) if parsed_jd_json else None,
     )
     return report.model_dump()
 
@@ -62,10 +82,17 @@ def select_content(
     master_resume_path: str,
     jd_text_or_url: str,
     rephrase: bool = False,
+    parsed_jd_json: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Select top 3 diverse projects, 4/3/3 bullets, verified skills, and summary_facts summary."""
-    master = load_master_resume(Path(master_resume_path))
-    parsed_jd: ParsedJD = _parse_jd(load_jd_text(jd_text_or_url), _get_llm())
+    m_path = Path(master_resume_path)
+    master = load_master_resume(m_path)
+    raw_text = load_resume(m_path).raw_text
+    parsed_jd: ParsedJD = (
+        ParsedJD.model_validate(parsed_jd_json)
+        if parsed_jd_json
+        else _parse_jd(load_jd_text(jd_text_or_url), _get_llm(raw_text))
+    )
     sel = _select_content(
         master=master,
         parsed_jd=parsed_jd,
@@ -93,11 +120,19 @@ def render_resume(
     base_tex_path: str = "Ravindran_resume.tex",
     outputs_root: str = "outputs",
     rephrase: bool = False,
+    parsed_jd_json: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Select, verify, render 1-page LaTeX/PDF, and save all output artifacts."""
-    master = load_master_resume(Path(master_resume_path))
+    m_path = Path(master_resume_path)
+    master = load_master_resume(m_path)
+    raw_text = load_resume(m_path).raw_text
     jd_text = load_jd_text(jd_text_or_url)
-    parsed_jd = _parse_jd(jd_text, _get_llm())
+    llm = _get_llm(raw_text)
+    parsed_jd = (
+        ParsedJD.model_validate(parsed_jd_json)
+        if parsed_jd_json
+        else _parse_jd(jd_text, llm)
+    )
     sel = _select_content(
         master=master,
         parsed_jd=parsed_jd,
@@ -107,16 +142,26 @@ def render_resume(
     )
     artifacts = render_and_package(
         master=master,
-        master_resume_path=Path(master_resume_path),
+        master_resume_path=m_path,
         base_tex_path=Path(base_tex_path),
         jd_text=jd_text,
         selection=sel,
         company=company,
         outputs_root=Path(outputs_root),
-        llm=_get_llm(),
+        llm=llm,
         semantic_matcher=_get_sem(),
     )
     return artifacts.model_dump(mode="json")
+
+
+@mcp.tool()
+def ingest_resume(
+    sources: list[str],
+    output_path: str | None = None,
+    confirm_write: bool = False,
+) -> dict[str, Any]:
+    """Ingest and deduplicate 1+ resumes into a master_resume.yaml draft (needs_evidence: true for unbacked skills)."""
+    return _ingest_resumes(sources=sources, output_path=output_path, confirm_write=confirm_write)
 
 
 @mcp.tool()

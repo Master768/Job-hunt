@@ -39,6 +39,9 @@ def build_multi_agent_graph(
     def route_after_auditor(state: MultiAgentState) -> str:
         if state.get("auditor_feedback"):
             return "repair"
+        verification = state.get("verification")
+        if verification is not None and getattr(verification, "export_blocked", False):
+            return "blocked"
         return "packager"
 
     def node_gate_a(state: MultiAgentState) -> dict[str, Any]:
@@ -90,7 +93,7 @@ def build_multi_agent_graph(
     graph.add_conditional_edges(
         "auditor",
         route_after_auditor,
-        {"repair": "strategist", "packager": "packager"},
+        {"repair": "strategist", "blocked": END, "packager": "packager"},
     )
     graph.add_edge("packager", "gate_a")
     graph.add_conditional_edges(

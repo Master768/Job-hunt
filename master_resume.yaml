@@ -35,6 +35,9 @@ summary_facts:   # the ONLY facts the summary agent may use
   - id: f_aria
     text: "built a DuckDB analytics framework with agent personas, Optuna tuning, and TreeSHAP audits"
     tags: [agents, duckdb, analytics, optuna, shap]
+  - id: f_jobpilot
+    text: "built a 5-agent LangGraph resume tailoring and verification pipeline with LLM fallback resilience and human-in-the-loop gates"
+    tags: [agents, langgraph, pydantic, litellm, testing]
 
 education:
   - id: vit
@@ -145,10 +148,34 @@ projects:
         metrics: []
         tools: [pickle]
 
+  - id: jobpilot
+    name: "JobPilot -- Multi-Agent Resume Tailoring & Verification Pipeline"
+    dates: "Dec 2026 - Present"
+    links:
+      github: https://github.com/Master768/Job-hunt
+    tags: [agents, multi-agent, langgraph, llm, pydantic, testing, automation, latex, sqlite]
+    skills_demonstrated: [LangGraph, Multi-Agent Systems, Pydantic, LiteLLM, Prompt Engineering, Pytest, LaTeX]
+    bullets:
+      - id: jobpilot_orchestration
+        text: "Eliminated ungrounded resume claims and silent orchestration failures across a 5-agent LangGraph pipeline, achieving a 100% pass rate across 14 orchestration and failure-injection tests by implementing bounded auditor-strategist repair loops, short-circuit routing, and per-agent AgentTrace telemetry."
+        tags: [agents, multi-agent, langgraph, testing, verification, telemetry]
+        metrics: ["5-agent pipeline", "100% pass rate", "14 tests"]
+        tools: [Python, LangGraph, Pydantic, Pytest]
+      - id: jobpilot_llm_resilience
+        text: "Reduced single-provider LLM outages and schema-breakage risk across 4 failure modes (429 rate limits, timeouts, length truncation, and malformed JSON) by building a LiteLLMClient wrapper with SQLite response caching, structured Pydantic validation, and automatic fallback-model switching."
+        tags: [llm, resilience, caching, pydantic, fallback]
+        metrics: ["4 failure modes"]
+        tools: [LiteLLM, SQLite, Pydantic]
+      - id: jobpilot_hitl_ats
+        text: "Enforced human-in-the-loop control and ATS-safe 1-page PDF output across 2 LangGraph interrupt gates (artifact review and submission confirmation) by pairing deterministic Python scoring and verification against master_resume.yaml with Jinja2 LaTeX rendering."
+        tags: [hitl, ats, latex, scoring, verification]
+        metrics: ["2 interrupt gates", "1-page PDF"]
+        tools: [Jinja2, LaTeX]
+
 skills:
   # evidence = project ids that prove the skill. needs_evidence: true means no project in
   # this file proves it yet. Add evidence (e.g. link a project or add a new one) or remove it.
-  - {name: Python, category: Programming, tags: [python], evidence: [personal_rag, aria, pulse]}
+  - {name: Python, category: Programming, tags: [python], evidence: [personal_rag, aria, pulse, jobpilot]}
   - {name: SQL, category: Programming, tags: [sql], evidence: [aria]}
 
   - {name: Retrieval-Augmented Generation (RAG), category: "LLM & RAG", tags: [rag], evidence: [personal_rag]}
@@ -158,7 +185,7 @@ skills:
   - {name: Qdrant, category: "LLM & RAG", tags: [vector-db, qdrant], evidence: [personal_rag]}
   - {name: Retrieval Evaluation, category: "LLM & RAG", tags: [evaluation, benchmarks], evidence: [personal_rag]}
   - {name: LangChain, category: "LLM & RAG", tags: [llm, rag], evidence: [], needs_evidence: true}
-  - {name: Prompt Engineering, category: "LLM & RAG", tags: [llm, prompting], evidence: [], needs_evidence: true}
+  - {name: Prompt Engineering, category: "LLM & RAG", tags: [llm, prompting], evidence: [jobpilot]}
 
   - {name: Scikit-learn, category: Machine Learning, tags: [ml], evidence: [pulse]}
   - {name: Optuna, category: Machine Learning, tags: [tuning, ml], evidence: [aria]}
@@ -177,7 +204,7 @@ skills:
   - {name: Redis, category: "Backend & Databases", tags: [backend], evidence: [], needs_evidence: true}
   - {name: PostgreSQL, category: "Backend & Databases", tags: [sql, database], evidence: [], needs_evidence: true}
   - {name: MySQL, category: "Backend & Databases", tags: [sql, database], evidence: [], needs_evidence: true}
-  - {name: Git, category: "Backend & Databases", tags: [tools], evidence: [], needs_evidence: true}
+  - {name: Git, category: "Backend & Databases", tags: [tools], evidence: [jobpilot]}
 
   - {name: Pandas, category: "Data & Analytics", tags: [data-processing], evidence: [pulse]}
   - {name: Data Pipelines, category: "Data & Analytics", tags: [data-pipeline, etl], evidence: [aria, pulse]}

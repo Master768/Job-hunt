@@ -12,7 +12,7 @@ from jobpilot.core.config import ScoringConfig, load_scoring_config
 from jobpilot.core.llm.client import LiteLLMClient, LLMClient
 from jobpilot.core.loaders import load_jd_text, load_resume
 from jobpilot.core.normalizer import SkillNormalizer
-from jobpilot.core.schemas import EvaluationReport
+from jobpilot.core.schemas import EvaluationReport, ParsedJD
 
 
 def evaluate_resume_vs_jd(
@@ -22,6 +22,7 @@ def evaluate_resume_vs_jd(
     semantic_matcher: SemanticMatcher | None = None,
     scoring_config: ScoringConfig | None = None,
     synonyms: dict[str, list[str]] | None = None,
+    parsed_jd: ParsedJD | None = None,
 ) -> EvaluationReport:
     """Run the full 7-step resume-vs-JD evaluation pipeline."""
     cfg = scoring_config or load_scoring_config()
@@ -33,9 +34,12 @@ def evaluate_resume_vs_jd(
     resume = load_resume(resume_source)
     jd_text = load_jd_text(jd_source)
 
-    # 1. Parse JD (with deterministic keyword backstop)
+    # 1. Parse JD (or use pre-parsed ParsedJD from zero-key host chat model)
     master_path = Path(resume_source) if Path(str(resume_source)).suffix in {".yaml", ".yml"} else None
-    parsed_jd = parse_jd(jd_text, llm_client, normalizer=normalizer, master_resume_path=master_path)
+    resolved_jd = parsed_jd if parsed_jd is not None else parse_jd(
+        jd_text, llm_client, normalizer=normalizer, master_resume_path=master_path
+    )
+    parsed_jd = resolved_jd
 
     # 2 & 3. Normalize & keyword match
     all_skills = list(dict.fromkeys([*parsed_jd.must_have_skills, *parsed_jd.nice_to_have_skills]))

@@ -1,8 +1,9 @@
 """JD Analyst Agent: extracts structured requirements and runs keyword backstop."""
 
+import time
 from typing import Any
 
-from jobpilot.agents.base import AgentMessage, MultiAgentState
+from jobpilot.agents.base import AgentMessage, MultiAgentState, build_agent_trace, llm_call_count
 from jobpilot.agents.jd_analyst.parser import parse_jd
 from jobpilot.core.llm.client import LLMClient
 
@@ -16,7 +17,16 @@ class JDAnalystAgent:
         self.llm = llm
 
     def run(self, state: MultiAgentState) -> dict[str, Any]:
+        prior_calls = llm_call_count(self.llm)
+        start = time.perf_counter()
         parsed = parse_jd(state["jd_text"], self.llm)  # type: ignore[arg-type]
+        elapsed_ms = (time.perf_counter() - start) * 1000.0
+        trace = build_agent_trace(
+            self.name,
+            llm=self.llm,
+            elapsed_ms=elapsed_ms,
+            prior_call_count=prior_calls,
+        )
         msgs = list(state.get("messages", []))
         msgs.append(
             AgentMessage(
@@ -30,4 +40,4 @@ class JDAnalystAgent:
                 payload_keys=["parsed_jd"],
             )
         )
-        return {"parsed_jd": parsed, "messages": msgs}
+        return {"parsed_jd": parsed, "messages": msgs, "traces": [trace]}

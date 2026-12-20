@@ -1,9 +1,10 @@
 """Packager & Outreach Agent: renders 1-page PDF, drafts note, and logs after approval."""
 
+import time
 from pathlib import Path
 from typing import Any
 
-from jobpilot.agents.base import AgentMessage, MultiAgentState
+from jobpilot.agents.base import AgentMessage, MultiAgentState, build_agent_trace
 from jobpilot.agents.evidence_judge.matchers.semantic import SemanticMatcher
 from jobpilot.agents.packager.drafter import draft_outreach
 from jobpilot.agents.packager.renderer import render_and_package
@@ -32,6 +33,7 @@ class PackagerOutreachAgent:
         self.semantic_matcher = semantic_matcher
 
     def render_and_draft(self, state: MultiAgentState) -> dict[str, Any]:
+        start = time.perf_counter()
         master = load_master_resume(Path(state["master_resume_path"]))
         company = state.get("company") or state["parsed_jd"].company or "company"
         art = render_and_package(
@@ -53,6 +55,8 @@ class PackagerOutreachAgent:
             kind="cover_note",
             llm=self.llm,
         )
+        elapsed_ms = (time.perf_counter() - start) * 1000.0
+        trace = build_agent_trace(self.name, elapsed_ms=elapsed_ms, deterministic=True)
         msgs = list(state.get("messages", []))
         msgs.append(
             AgentMessage(
@@ -65,7 +69,7 @@ class PackagerOutreachAgent:
                 payload_keys=["artifacts", "draft"],
             )
         )
-        return {"artifacts": art, "draft": draft, "messages": msgs}
+        return {"artifacts": art, "draft": draft, "messages": msgs, "traces": [trace]}
 
     def log_application(self, state: MultiAgentState) -> dict[str, Any]:
         ev = state["evaluation"]

@@ -3,6 +3,7 @@
 import json
 import logging
 import re
+import time
 from typing import Protocol, TypeVar
 
 import httpx
@@ -54,13 +55,15 @@ def _is_retryable_provider_error(exc: Exception) -> bool:
         "Timeout",
     }:
         return True
+    if "timeout" in name.lower():
+        return True
     status_code = getattr(exc, "status_code", None)
     if isinstance(status_code, int) and (status_code in {404, 429} or status_code >= 500):
         return True
     msg = str(exc).lower()
     return any(
         tok in msg
-        for tok in ("notfounderror", "404", "429", "rate limit", "502", "503", "504", "500")
+        for tok in ("notfounderror", "404", "429", "rate limit", "timeout", "502", "503", "504", "500")
     )
 
 
@@ -133,6 +136,20 @@ class LiteLLMClient:
                 models_url=cfg.openrouter_models_url,
             )
 
+    @property
+    def last_call_trace(self) -> dict[str, object] | None:
+        """Return the 5-field trace metadata from the most recent call_logs entry."""
+        if not self.call_logs:
+            return None
+        entry = self.call_logs[-1]
+        return {
+            "model_used": entry.get("model_used", self.last_used_model),
+            "finish_reason": entry.get("finish_reason"),
+            "retries": entry.get("retries", 0),
+            "cache_hit": entry.get("cache_hit", False),
+            "latency_ms": entry.get("latency_ms", 0.0),
+        }
+
     def _candidate_models(self) -> list[str]:
         seen: set[str] = set()
         ordered: list[str] = []
@@ -156,11 +173,27 @@ class LiteLLMClient:
         )
 
         errors: list[str] = []
+        total_retries = 0
         for candidate_model in self._candidate_models():
+            cache_start = time.perf_counter()
             cache_key = LLMCache.make_key(candidate_model, schema_name, system_prompt, user_prompt)
             cached = self.cache.get(cache_key)
             if cached is not None:
+                latency_ms = round((time.perf_counter() - cache_start) * 1000.0, 2)
                 self.last_used_model = candidate_model
+                cache_entry: dict[str, object] = {
+                    "model": candidate_model,
+                    "model_used": candidate_model,
+                    "schema": schema_name,
+                    "temperature": self.temperature,
+                    "max_tokens": self.max_tokens,
+                    "finish_reason": "cache_hit",
+                    "retries": total_retries,
+                    "parse_failures": 0,
+                    "cache_hit": True,
+                    "latency_ms": latency_ms,
+                }
+                self.call_logs.append(cache_entry)
                 logger.info(
                     "llm_cache_hit model=%s schema=%s key=%s",
                     candidate_model,
@@ -169,9 +202,10 @@ class LiteLLMClient:
                 )
                 return response_model.model_validate_json(cached)
 
-            retries = 0
+            model_retries = 0
             parse_failures = 0
             for attempt in range(self.max_retries + 1):
+                attempt_start = time.perf_counter()
                 try:
                     response = litellm.completion(
                         model=candidate_model,
@@ -185,6 +219,22 @@ class LiteLLMClient:
                     )
                 except Exception as exc:
                     if _is_retryable_provider_error(exc):
+                        latency_ms = round((time.perf_counter() - attempt_start) * 1000.0, 2)
+                        err_entry: dict[str, object] = {
+                            "model": candidate_model,
+                            "model_used": candidate_model,
+                            "schema": schema_name,
+                            "temperature": self.temperature,
+                            "max_tokens": self.max_tokens,
+                            "finish_reason": "error",
+                            "retries": total_retries,
+                            "parse_failures": parse_failures,
+                            "cache_hit": False,
+                            "latency_ms": latency_ms,
+                            "error": str(exc),
+                        }
+                        self.call_logs.append(err_entry)
+                        total_retries += 1
                         logger.warning(
                             "llm_provider_error model=%s schema=%s err=%s; trying next fallback",
                             candidate_model,
@@ -195,27 +245,38 @@ class LiteLLMClient:
                         break
                     raise
 
+                latency_ms = round((time.perf_counter() - attempt_start) * 1000.0, 2)
                 choice = response.choices[0]
                 finish_reason = getattr(choice, "finish_reason", None)
                 content = _strip_json_fences(choice.message.content or "{}")
 
-                log_entry = {
+                log_entry: dict[str, object] = {
                     "model": candidate_model,
+                    "model_used": candidate_model,
                     "schema": schema_name,
                     "temperature": self.temperature,
                     "max_tokens": self.max_tokens,
                     "finish_reason": finish_reason,
-                    "retries": retries,
+                    "retries": total_retries,
                     "parse_failures": parse_failures,
+                    "cache_hit": False,
+                    "latency_ms": latency_ms,
                 }
                 self.call_logs.append(log_entry)
                 logger.info("llm_call %s", json.dumps(log_entry))
 
                 if finish_reason == "length":
-                    raise RuntimeError(
-                        f"LLM output truncated (finish_reason='length') for model={candidate_model}, "
-                        f"schema={schema_name}, max_tokens={self.max_tokens}"
+                    total_retries += 1
+                    logger.warning(
+                        "llm_truncated model=%s schema=%s max_tokens=%s; trying next fallback",
+                        candidate_model,
+                        schema_name,
+                        self.max_tokens,
                     )
+                    errors.append(
+                        f"{candidate_model}: output truncated (finish_reason='length', max_tokens={self.max_tokens})"
+                    )
+                    break
 
                 try:
                     parsed = response_model.model_validate_json(content)
@@ -224,7 +285,8 @@ class LiteLLMClient:
                     return parsed
                 except (ValidationError, json.JSONDecodeError, ValueError) as exc:
                     parse_failures += 1
-                    retries += 1
+                    model_retries += 1
+                    total_retries += 1
                     logger.warning(
                         "llm_parse_failure model=%s schema=%s attempt=%d err=%s",
                         candidate_model,
@@ -233,7 +295,7 @@ class LiteLLMClient:
                         exc,
                     )
                     if attempt == self.max_retries:
-                        errors.append(f"{candidate_model}: parse failed after {retries} retries ({exc})")
+                        errors.append(f"{candidate_model}: parse failed after {model_retries} retries ({exc})")
 
         raise AllModelsFailedError(
             f"All configured models failed for {schema_name}: {'; '.join(errors)}"
