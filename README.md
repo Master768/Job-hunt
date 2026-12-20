@@ -9,21 +9,39 @@ Honest, deterministic, human-in-the-loop **resume-vs-JD evaluator, tailor, 1-pag
 
 ---
 
-## Architecture
+## Architecture & 5-Agent Orchestration
+
+JobPilot is orchestrated by a **LangGraph `StateGraph(MultiAgentState)`** supervisor ([supervisor.py](src/jobpilot/agents/supervisor.py)) with `MemorySaver` checkpointing, typed Pydantic handoffs, per-agent `AgentTrace` telemetry, and a **$0 API-key** IDE Chat/MCP entry point:
 
 ```mermaid
-flowchart LR
-    JD["JD (Text / URL)"] --> Parse["1. JD Parser (Pydantic + Cache)"]
-    MR["master_resume.yaml"] --> Eval["2. Matchers & Evidence Judge"]
-    Parse --> Eval
-    Eval --> Score["3. Pure-Python Scorer (45/15/25/15)"]
-    Score -->|"< 1/3 must-haves or low score"| Skip["Verdict: skip (Stop)"]
-    Score -->|"apply / tailor first"| Select["4. Selection Engine (Top 3 Diverse)"]
-    Select --> Verify["5. Two-Layer Verifier (Programmatic + Drift)"]
-    Verify -->|"export_blocked=false"| Render["6. Jinja2 + LaTeX 1-Page Renderer"]
-    Render --> GateA["Gate A: Review PDF & Diff"]
-    GateA --> GateB["Gate B: Manual Submit -> Log to Excel"]
+flowchart TB
+    subgraph Entry["Entry Surfaces ($0 Chat/MCP or CLI/API)"]
+        Chat["IDE Chat Persona (AGENTS.md / CLAUDE.md / SKILL.md)"] -->|"$0 ParsedJD + MCP"| MCP["FastMCP Server (mcp_server.py)"]
+        Raw["JD (Text / URL) + master_resume.yaml"] --> Supervisor
+        MCP --> Supervisor
+    end
+
+    subgraph Supervisor["5-Agent LangGraph Supervisor (MultiAgentState + AgentTrace)"]
+        A1["1. JDAnalystAgent (jd_analyst)\nParsedJD + keyword backfill"] --> A2["2. EvidenceJudgeAgent (evidence_judge)\nMatchers + exact-quote check + 45/15/25/15 scorer"]
+        A2 -->|"skip / parse_suspect"| Stop1(["END (Short-Circuit)"])
+        A2 -->|"apply / tailor first"| A3["3. ResumeStrategistAgent (strategist)\nTop 3 projects, verified skills, 1-page fit"]
+        A3 --> A4["4. FactCheckAuditorAgent (auditor)\nProgrammatic + drift verification"]
+        A4 -->|"auditor_feedback (bounded repair)"| A3
+        A4 -->|"export_blocked = true"| Stop2(["END (Blocked)"])
+        A4 -->|"verified"| A5["5. PackagerOutreachAgent (packager)\n1-page LaTeX/PDF + diff.txt + report"]
+    end
+
+    A5 --> GateA["Gate A (interrupt): Human reviews PDF & diff"]
+    GateA -->|"rejected"| Stop3(["END"])
+    GateA -->|"approved"| GateB["Gate B (interrupt): Manual submit -> log_application"]
 ```
+
+### The 5 Specialized Agents
+1. **`JDAnalystAgent`** ([jd_analyst/agent.py](src/jobpilot/agents/jd_analyst/agent.py)): Extracts structured `ParsedJD` (or accepts `$0` in-chat `parsed_jd_json` / `ZeroKeyLLM`) with deterministic synonym backfill.
+2. **`EvidenceJudgeAgent`** ([evidence_judge/agent.py](src/jobpilot/agents/evidence_judge/agent.py)): Evaluates keyword + semantic similarity, enforces exact-substring quote verification, and scores deterministically (`45 / 15 / 25 / 15`). Short-circuits `skip` / `parse_suspect` roles.
+3. **`ResumeStrategistAgent`** ([strategist/agent.py](src/jobpilot/agents/strategist/agent.py)): Ranks and selects top 3 diverse projects (`4/3/3` bullets), verified skills (excluding `needs_evidence: true`), and `summary_facts` summary.
+4. **`FactCheckAuditorAgent`** ([auditor/agent.py](src/jobpilot/agents/auditor/agent.py)): Runs two-layer verification (programmatic claim/metric check + meaning-drift check) with a **bounded Auditor → Strategist repair loop** before blocking or approving export.
+5. **`PackagerOutreachAgent`** ([packager/agent.py](src/jobpilot/agents/packager/agent.py)): Compiles the strictly 1-page ATS-safe PDF (`templates/resume_template.tex.j2`), generates `diff.txt` and before/after reports, and pauses at **Gate A** and **Gate B** before logging.
 
 ---
 
