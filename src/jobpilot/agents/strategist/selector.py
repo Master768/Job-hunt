@@ -565,11 +565,13 @@ def select_content(
         if not items or cap_n <= 0:
             return []
         texts = [t for _, t, _ in items]
-        sims = _cosine_similarities(jd_query, texts, sem)
+        q_vec = sem._encode([jd_query])[0]
+        item_vecs = sem._encode(texts)
+        sims = item_vecs @ q_vec
         scored: list[SelectedCredential] = []
         for idx, (cid, text, tags) in enumerate(items):
-            overlap = _tag_overlap(tags, text, jd_tokens, norm)
-            sim = float(sims[idx]) if idx < len(sims) else 0.0
+            overlap = _tag_overlap_score([*tags, *re.findall(r"[a-z0-9+#.-]+", text.lower())], jd_tokens, norm)
+            sim = float(max(0.0, min(1.0, float(sims[idx])))) if idx < len(sims) else 0.0
             score = round(0.55 * overlap + 0.45 * sim, 4)
             scored.append(
                 SelectedCredential(
