@@ -94,6 +94,8 @@ def selection_to_context(master: MasterResume, selection: SelectionReport) -> di
         "education": edu_ctx,
         "projects": proj_ctx,
         "skill_groups": skill_groups,
+        "certifications": [esc(c.text) for c in selection.certifications],
+        "achievements": [esc(a.text) for a in selection.achievements],
     }
 
 
@@ -179,14 +181,20 @@ def render_and_package(
 
     if master.selection_config.one_page_required and compile_res.success:
         while (compile_res.page_count or 1) > 1:
-            dropped = _drop_lowest_scoring_bullet(working, min_bullets=min_bullets)
-            if dropped is not None:
-                dropped_bullets.append(dropped)
+            # Drop optional achievements/certifications first if 1-page space is tight
+            if working.achievements:
+                working.achievements.pop()
+            elif working.certifications:
+                working.certifications.pop()
             else:
-                dropped_sk = _drop_lowest_priority_skill(working)
-                if dropped_sk is None:
-                    break
-                dropped_skills.append(dropped_sk)
+                dropped = _drop_lowest_scoring_bullet(working, min_bullets=min_bullets)
+                if dropped is not None:
+                    dropped_bullets.append(dropped)
+                else:
+                    dropped_sk = _drop_lowest_priority_skill(working)
+                    if dropped_sk is None:
+                        break
+                    dropped_skills.append(dropped_sk)
             tex_source = render_resume_tex(selection_to_context(master, working))
             compile_res = compile_latex_tex(
                 tex_source, out_dir, stem="resume", docker_fallback=docker_fallback

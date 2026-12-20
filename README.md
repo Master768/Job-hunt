@@ -39,9 +39,9 @@ flowchart TB
 ### The 5 Specialized Agents
 1. **`JDAnalystAgent`** ([jd_analyst/agent.py](src/jobpilot/agents/jd_analyst/agent.py)): Extracts structured `ParsedJD` (or accepts `$0` in-chat `parsed_jd_json` / `ZeroKeyLLM`) with deterministic synonym backfill.
 2. **`EvidenceJudgeAgent`** ([evidence_judge/agent.py](src/jobpilot/agents/evidence_judge/agent.py)): Evaluates keyword + semantic similarity, enforces exact-substring quote verification, and scores deterministically (`45 / 15 / 25 / 15`). Short-circuits `skip` / `parse_suspect` roles.
-3. **`ResumeStrategistAgent`** ([strategist/agent.py](src/jobpilot/agents/strategist/agent.py)): Ranks and selects top 3 diverse projects (`4/3/3` bullets), verified skills (excluding `needs_evidence: true`), and `summary_facts` summary.
+3. **`ResumeStrategistAgent`** ([strategist/agent.py](src/jobpilot/agents/strategist/agent.py)): Ranks and selects top 3 diverse projects (`4/3/3` bullets), verified skills (excluding `needs_evidence: true`), JD-relevant **certifications & achievements**, and `summary_facts` summary.
 4. **`FactCheckAuditorAgent`** ([auditor/agent.py](src/jobpilot/agents/auditor/agent.py)): Runs two-layer verification (programmatic claim/metric check + meaning-drift check) with a **bounded Auditor → Strategist repair loop** before blocking or approving export.
-5. **`PackagerOutreachAgent`** ([packager/agent.py](src/jobpilot/agents/packager/agent.py)): Compiles the strictly 1-page ATS-safe PDF (`templates/resume_template.tex.j2`), generates `diff.txt` and before/after reports, and pauses at **Gate A** and **Gate B** before logging.
+5. **`PackagerOutreachAgent`** ([packager/agent.py](src/jobpilot/agents/packager/agent.py)): Compiles the strictly 1-page ATS-safe PDF (`templates/resume_template.tex.j2`), automatically trims optional **achievements/certifications** first if space is tight, generates `diff.txt` and before/after reports, and pauses at **Gate A** and **Gate B** before logging.
 
 ---
 

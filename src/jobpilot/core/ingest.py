@@ -194,6 +194,8 @@ def ingest_resumes(
 
     summary_facts: list[dict[str, Any]] = []
     education: list[dict[str, Any]] = list((user_profile or {}).get("education") or [])
+    certifications: list[dict[str, Any]] = list((user_profile or {}).get("certifications") or [])
+    achievements: list[dict[str, Any]] = list((user_profile or {}).get("achievements") or [])
     projects: list[dict[str, Any]] = []
     proj_by_id: dict[str, dict[str, Any]] = {}
     all_seen_bullets: list[str] = []
@@ -212,6 +214,12 @@ def ingest_resumes(
             for ed in m.education:
                 if not any(x["id"] == ed.id for x in education):
                     education.append(ed.model_dump(exclude_none=True))
+            for cert in m.certifications:
+                if not any(x["id"] == cert.id for x in certifications):
+                    certifications.append(cert.model_dump(exclude_none=True))
+            for ach in m.achievements:
+                if not any(x["id"] == ach.id for x in achievements):
+                    achievements.append(ach.model_dump(exclude_none=True))
             for proj in m.projects:
                 target = proj_by_id.get(proj.id)
                 if target is None:
@@ -396,10 +404,14 @@ def ingest_resumes(
         "education": education,
         "projects": projects,
         "skills": skills_out,
+        "certifications": certifications,
+        "achievements": achievements,
         "selection_config": {
             "top_projects": 3,
             "bullets_per_project": {"first": 4, "others": 3},
             "max_skills_per_category": 8,
+            "max_certifications": 3,
+            "max_achievements": 3,
             "one_page_required": True,
         },
     }

@@ -128,6 +128,22 @@ def master_resume_to_context(
         "education": edu_ctx,
         "projects": proj_ctx,
         "skill_groups": skill_groups,
+        "certifications": [
+            esc(
+                f"{c.name}"
+                + (f" — {c.issuer}" if c.issuer else "")
+                + (f" ({c.dates})" if c.dates else "")
+            )
+            for c in master.certifications[: master.selection_config.max_certifications]
+        ],
+        "achievements": [
+            esc(
+                f"{a.title}"
+                + (f": {a.description}" if a.description else "")
+                + (f" ({a.dates})" if a.dates else "")
+            )
+            for a in master.achievements[: master.selection_config.max_achievements]
+        ],
     }
 
 

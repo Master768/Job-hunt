@@ -80,4 +80,22 @@
 \BLOCK{endfor}
 \end{itemize}
 
+\BLOCK{if certifications}
+\sectionheading{Certifications}
+\begin{itemize}[leftmargin=1.18em,label=\textbullet,itemsep=0.12em,topsep=0.12em,parsep=0pt,partopsep=0pt]
+\BLOCK{for cert in certifications}
+  \item \VAR{cert}
+\BLOCK{endfor}
+\end{itemize}
+\BLOCK{endif}
+
+\BLOCK{if achievements}
+\sectionheading{Achievements}
+\begin{itemize}[leftmargin=1.18em,label=\textbullet,itemsep=0.12em,topsep=0.12em,parsep=0pt,partopsep=0pt]
+\BLOCK{for ach in achievements}
+  \item \VAR{ach}
+\BLOCK{endfor}
+\end{itemize}
+\BLOCK{endif}
+
 \end{document}

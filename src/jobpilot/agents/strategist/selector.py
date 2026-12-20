@@ -55,6 +55,13 @@ class DroppedSkill(BaseModel):
     reason: Literal["needs_evidence", "category cap", "page fit"]
 
 
+class SelectedCredential(BaseModel):
+    id: str
+    text: str
+    score: float
+    reason: str
+
+
 class SelectionReport(BaseModel):
     job_title: str
     chosen_title: str
@@ -62,6 +69,8 @@ class SelectionReport(BaseModel):
     summary_fact_ids: list[str] = Field(default_factory=list)
     projects: list[SelectedProject] = Field(default_factory=list)
     skill_groups: list[SelectedSkillGroup] = Field(default_factory=list)
+    certifications: list[SelectedCredential] = Field(default_factory=list)
+    achievements: list[SelectedCredential] = Field(default_factory=list)
     dropped_skills: list[DroppedSkill] = Field(default_factory=list)
     skill_gaps: list[str] = Field(default_factory=list)
     rephrasing_enabled: bool = False
@@ -551,6 +560,47 @@ def select_content(
         llm,
     )
 
+    # Rank certifications & achievements by JD relevance (if user has many, keep most relevant)
+    def _rank_credentials(items: list[tuple[str, str, list[str]]], cap_n: int) -> list[SelectedCredential]:
+        if not items or cap_n <= 0:
+            return []
+        texts = [t for _, t, _ in items]
+        sims = _cosine_similarities(jd_query, texts, sem)
+        scored: list[SelectedCredential] = []
+        for idx, (cid, text, tags) in enumerate(items):
+            overlap = _tag_overlap(tags, text, jd_tokens, norm)
+            sim = float(sims[idx]) if idx < len(sims) else 0.0
+            score = round(0.55 * overlap + 0.45 * sim, 4)
+            scored.append(
+                SelectedCredential(
+                    id=cid,
+                    text=text,
+                    score=score,
+                    reason=f"tag_overlap={overlap:.2f}, sim={sim:.2f}",
+                )
+            )
+        scored.sort(key=lambda c: c.score, reverse=True)
+        return scored[:cap_n]
+
+    cert_items = [
+        (
+            c.id,
+            f"{c.name}" + (f" — {c.issuer}" if c.issuer else "") + (f" ({c.dates})" if c.dates else ""),
+            c.tags,
+        )
+        for c in master.certifications
+    ]
+    ach_items = [
+        (
+            a.id,
+            f"{a.title}" + (f": {a.description}" if a.description else "") + (f" ({a.dates})" if a.dates else ""),
+            a.tags,
+        )
+        for a in master.achievements
+    ]
+    selected_certs = _rank_credentials(cert_items, master.selection_config.max_certifications)
+    selected_achs = _rank_credentials(ach_items, master.selection_config.max_achievements)
+
     report = SelectionReport(
         job_title=parsed_jd.title,
         chosen_title=chosen_title,
@@ -558,6 +608,8 @@ def select_content(
         summary_fact_ids=fact_ids,
         projects=selected_projects,
         skill_groups=skill_groups,
+        certifications=selected_certs,
+        achievements=selected_achs,
         dropped_skills=dropped_skills,
         skill_gaps=skill_gaps,
         rephrasing_enabled=rephrase,

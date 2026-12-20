@@ -75,6 +75,23 @@ class SkillEntry(BaseModel):
     needs_evidence: bool = False
 
 
+class CertificationEntry(BaseModel):
+    id: str
+    name: str
+    issuer: str = ""
+    dates: str = ""
+    url: str | None = None
+    tags: list[str] = Field(default_factory=list)
+
+
+class AchievementEntry(BaseModel):
+    id: str
+    title: str
+    description: str = ""
+    dates: str = ""
+    tags: list[str] = Field(default_factory=list)
+
+
 class BulletsPerProject(BaseModel):
     first: int = Field(default=4, ge=1)
     others: int = Field(default=3, ge=1)
@@ -84,6 +101,8 @@ class SelectionConfig(BaseModel):
     top_projects: int = Field(default=3, ge=1)
     bullets_per_project: BulletsPerProject = Field(default_factory=BulletsPerProject)
     max_skills_per_category: int = Field(default=8, ge=1)
+    max_certifications: int = Field(default=3, ge=0)
+    max_achievements: int = Field(default=3, ge=0)
     one_page_required: bool = True
 
 
@@ -95,6 +114,8 @@ class MasterResume(BaseModel):
     education: list[EducationEntry] = Field(min_length=1)
     projects: list[ProjectEntry] = Field(min_length=1)
     skills: list[SkillEntry] = Field(min_length=1)
+    certifications: list[CertificationEntry] = Field(default_factory=list)
+    achievements: list[AchievementEntry] = Field(default_factory=list)
     selection_config: SelectionConfig = Field(default_factory=SelectionConfig)
 
     @model_validator(mode="after")
