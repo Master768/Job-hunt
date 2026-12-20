@@ -1,5 +1,6 @@
 """Milestone 7: Custom FastMCP server exposing JobPilot tools."""
 
+import os
 from pathlib import Path
 from typing import Any
 
@@ -17,6 +18,7 @@ from jobpilot.agents.packager.tracker import (
 )
 from jobpilot.agents.strategist.selector import SelectionReport
 from jobpilot.agents.strategist.selector import select_content as _select_content
+from jobpilot.core.ingest import fetch_github_readmes as _fetch_github_readmes
 from jobpilot.core.ingest import ingest_resumes as _ingest_resumes
 from jobpilot.core.llm.client import LiteLLMClient, LLMClient
 from jobpilot.core.llm.zero_key import ZeroKeyLLM, has_external_llm_key, trigram_embed
@@ -42,12 +44,15 @@ def _get_llm(resume_text: str = "") -> LLMClient:
 def _get_sem() -> SemanticMatcher:
     if _SEM_OVERRIDE is not None:
         return _SEM_OVERRIDE
-    try:
-        import sentence_transformers  # noqa: F401
+    # Fast deterministic trigram embeddings by default in zero-key mode (avoids slow PyTorch/HF model load)
+    if os.environ.get("JOBPILOT_USE_TRANSFORMER", "").strip() == "1":
+        try:
+            import sentence_transformers  # noqa: F401
 
-        return SemanticMatcher()
-    except ImportError:
-        return SemanticMatcher(embed_fn=trigram_embed)
+            return SemanticMatcher()
+        except ImportError:
+            pass
+    return SemanticMatcher(embed_fn=trigram_embed)
 
 
 @mcp.tool()
@@ -155,13 +160,34 @@ def render_resume(
 
 
 @mcp.tool()
-def ingest_resume(
+def read_github_projects(
     sources: list[str],
+    selected_repos: list[str] | None = None,
+) -> list[dict[str, Any]]:
+    """Fetch README.md highlights, metrics, and tools from GitHub repo URLs, a profile URL, or local folders."""
+    return _fetch_github_readmes(sources=sources, selected_repos=selected_repos)
+
+
+@mcp.tool()
+def ingest_resume(
+    sources: list[str] | None = None,
     output_path: str | None = None,
     confirm_write: bool = False,
+    github_sources: list[str] | None = None,
+    selected_repos: list[str] | None = None,
+    user_profile: dict[str, Any] | None = None,
+    extra_projects: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """Ingest and deduplicate 1+ resumes into a master_resume.yaml draft (needs_evidence: true for unbacked skills)."""
-    return _ingest_resumes(sources=sources, output_path=output_path, confirm_write=confirm_write)
+    """Ingest and deduplicate resumes, GitHub READMEs, and XYZ projects into master_resume.yaml."""
+    return _ingest_resumes(
+        sources=sources,
+        output_path=output_path,
+        confirm_write=confirm_write,
+        github_sources=github_sources,
+        selected_repos=selected_repos,
+        user_profile=user_profile,
+        extra_projects=extra_projects,
+    )
 
 
 @mcp.tool()

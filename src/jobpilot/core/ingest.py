@@ -3,7 +3,9 @@
 import re
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
+import httpx
 import yaml
 
 from jobpilot.core.loaders import load_resume
@@ -49,18 +51,133 @@ def _read_source_text(source: str) -> tuple[str, Path | None]:
     return source, None
 
 
-def ingest_resumes(
+def _extract_readme_highlights(readme_text: str, project_name: str) -> dict[str, Any]:
+    """Extract clean bullets, metrics, and detected tools from a project README.md."""
+    norm = SkillNormalizer()
+    lines = [re.sub(r"[`*_>#]+", "", ln).strip() for ln in readme_text.splitlines()]
+    bullets: list[str] = []
+    for ln in lines:
+        if not ln or ln.startswith(("!", "[!", "http", "```", "|")):
+            continue
+        clean = ln.lstrip("-• ").strip()
+        if 25 <= len(clean) <= 260 and any(ch.isalpha() for ch in clean):
+            bullets.append(clean)
+        if len(bullets) >= 6:
+            break
+
+    tools: list[str] = []
+    for canon in norm._canonical_to_aliases:
+        for alias in norm.aliases_for(canon):
+            if len(alias) > 1 and re.search(rf"(?i)(?<!\w){re.escape(alias)}(?!\w)", readme_text):
+                tools.append(canon)
+                break
+
+    metrics = re.findall(r"\b\d+(?:\.\d+)?%?(?:\s*(?:x|ms|s|MB|GB|K|M|\+))?", readme_text)
+    return {
+        "name": project_name,
+        "bullets": bullets,
+        "tools": tools[:12],
+        "metrics": list(dict.fromkeys(m.strip() for m in metrics if m.strip()))[:10],
+        "readme_excerpt": readme_text[:2500],
+    }
+
+
+def _fetch_raw_github_readme(client: httpx.Client, owner: str, repo: str) -> str | None:
+    for branch in ("main", "master"):
+        for fname in ("README.md", "readme.md", "Readme.md"):
+            url = f"https://raw.githubusercontent.com/{owner}/{repo}/{branch}/{fname}"
+            resp = client.get(url)
+            if resp.status_code == 200 and resp.text.strip():
+                return resp.text
+    return None
+
+
+def fetch_github_readmes(
     sources: list[str],
+    selected_repos: list[str] | None = None,
+) -> list[dict[str, Any]]:
+    """Read README.md files from GitHub repo URLs, a GitHub profile URL, or local folders.
+
+    If ``selected_repos`` is provided, only matching repository/folder names are included.
+    """
+    wanted = {r.strip().lower() for r in (selected_repos or []) if r.strip()}
+    results: list[dict[str, Any]] = []
+
+    with httpx.Client(timeout=15.0, follow_redirects=True) as client:
+        for src in sources:
+            s = src.strip()
+            if not s:
+                continue
+            local_p = Path(s)
+            if local_p.exists() and local_p.is_dir():
+                candidates: list[Path] = []
+                if (local_p / "README.md").exists():
+                    candidates.append(local_p)
+                for child in sorted(local_p.iterdir()):
+                    if child.is_dir() and (child / "README.md").exists():
+                        candidates.append(child)
+                for proj_dir in candidates:
+                    if wanted and proj_dir.name.lower() not in wanted:
+                        continue
+                    text = (proj_dir / "README.md").read_text(encoding="utf-8", errors="replace")
+                    item = _extract_readme_highlights(text, proj_dir.name)
+                    item["id"] = _slug(proj_dir.name)
+                    item["source"] = str(proj_dir)
+                    results.append(item)
+                continue
+
+            parsed = urlparse(s)
+            if "github.com" in parsed.netloc.lower():
+                parts = [p for p in parsed.path.strip("/").split("/") if p]
+                if len(parts) >= 2:
+                    owner, repo = parts[0], parts[1].removesuffix(".git")
+                    if wanted and repo.lower() not in wanted:
+                        continue
+                    text = _fetch_raw_github_readme(client, owner, repo)
+                    if text:
+                        item = _extract_readme_highlights(text, repo)
+                        item["id"] = _slug(repo)
+                        item["source"] = f"https://github.com/{owner}/{repo}"
+                        results.append(item)
+                elif len(parts) == 1:
+                    owner = parts[0]
+                    api_url = f"https://api.github.com/users/{owner}/repos?per_page=30&sort=updated"
+                    resp = client.get(api_url, headers={"Accept": "application/vnd.github+json"})
+                    if resp.status_code == 200:
+                        for repo_meta in resp.json():
+                            if repo_meta.get("fork"):
+                                continue
+                            repo_name = str(repo_meta.get("name", ""))
+                            if not repo_name or (wanted and repo_name.lower() not in wanted):
+                                continue
+                            text = _fetch_raw_github_readme(client, owner, repo_name)
+                            if text:
+                                item = _extract_readme_highlights(text, repo_name)
+                                item["id"] = _slug(repo_name)
+                                item["source"] = repo_meta.get("html_url", f"https://github.com/{owner}/{repo_name}")
+                                results.append(item)
+    return results
+
+
+def ingest_resumes(
+    sources: list[str] | None = None,
     output_path: str | None = None,
     confirm_write: bool = False,
+    github_sources: list[str] | None = None,
+    selected_repos: list[str] | None = None,
+    user_profile: dict[str, Any] | None = None,
+    extra_projects: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """Ingest and deduplicate 1+ resumes into a master_resume.yaml structure.
+    """Ingest & deduplicate resumes, GitHub READMEs, and XYZ project details into master_resume.yaml.
 
     Skills with no backing project bullet evidence are flagged ``needs_evidence: true`` (INV-02).
     Never writes to disk unless ``confirm_write=True`` and ``output_path`` is provided (INV-03, INV-05).
     """
-    if not sources:
-        raise ValueError("Provide at least one resume file path or raw text.")
+    src_list = list(sources or [])
+    gh_list = list(github_sources or [])
+    proj_list = list(extra_projects or [])
+    if not src_list and not gh_list and not proj_list:
+        raise ValueError("Provide at least one resume source, GitHub repo/profile, or project detail.")
 
     norm = SkillNormalizer()
     profile: dict[str, Any] = {
@@ -70,15 +187,20 @@ def ingest_resumes(
         "links": {},
         "title_options": ["Software Engineer"],
     }
+    if user_profile:
+        for k in ("name", "email", "phone", "links", "title_options"):
+            if user_profile.get(k):
+                profile[k] = user_profile[k]
+
     summary_facts: list[dict[str, Any]] = []
-    education: list[dict[str, Any]] = []
+    education: list[dict[str, Any]] = list((user_profile or {}).get("education") or [])
     projects: list[dict[str, Any]] = []
     proj_by_id: dict[str, dict[str, Any]] = {}
     all_seen_bullets: list[str] = []
     deduped_count = 0
     raw_skills: list[tuple[str, str]] = []
 
-    for idx, src in enumerate(sources):
+    for idx, src in enumerate(src_list):
         raw_text, path = _read_source_text(src)
         if path and path.suffix.lower() in {".yaml", ".yml"}:
             m = load_master_resume(path)
@@ -170,6 +292,75 @@ def ingest_resumes(
                 if len(alias) > 1 and re.search(rf"(?i)(?<!\w){re.escape(alias)}(?!\w)", raw_text):
                     raw_skills.append((canon, "Detected"))
                     break
+
+    # Ingest GitHub / local repository READMEs
+    if gh_list:
+        for gh_item in fetch_github_readmes(gh_list, selected_repos=selected_repos):
+            pid = gh_item["id"]
+            if pid not in proj_by_id:
+                p_dict = {
+                    "id": pid,
+                    "name": gh_item["name"],
+                    "dates": "",
+                    "links": {"github": gh_item["source"]} if str(gh_item["source"]).startswith("http") else {},
+                    "tags": [],
+                    "skills_demonstrated": gh_item["tools"],
+                    "bullets": [],
+                }
+                proj_by_id[pid] = p_dict
+                projects.append(p_dict)
+            target = proj_by_id[pid]
+            for b_idx, b_text in enumerate(gh_item["bullets"]):
+                if _is_duplicate_bullet(b_text, all_seen_bullets):
+                    deduped_count += 1
+                    continue
+                all_seen_bullets.append(b_text)
+                target["bullets"].append(
+                    {
+                        "id": f"{pid}_gh{b_idx + 1}",
+                        "text": b_text,
+                        "tags": [],
+                        "metrics": re.findall(r"\d+(?:\.\d+)?%?", b_text)[:5],
+                        "tools": gh_item["tools"][:5],
+                    }
+                )
+            for t in gh_item["tools"]:
+                raw_skills.append((t, "Detected"))
+
+    # Ingest structured XYZ projects supplied by the chat model from user Q&A
+    for ep_idx, ep in enumerate(proj_list):
+        pid = _slug(str(ep.get("id") or ep.get("name") or f"project_{ep_idx + 1}"))
+        if pid not in proj_by_id:
+            p_dict = {
+                "id": pid,
+                "name": str(ep.get("name") or pid),
+                "dates": str(ep.get("dates") or ""),
+                "links": dict(ep.get("links") or {}),
+                "tags": list(ep.get("tags") or []),
+                "skills_demonstrated": list(ep.get("skills_demonstrated") or []),
+                "bullets": [],
+            }
+            proj_by_id[pid] = p_dict
+            projects.append(p_dict)
+        target = proj_by_id[pid]
+        for b_idx, b_raw in enumerate(ep.get("bullets") or []):
+            b_text = str(b_raw.get("text") if isinstance(b_raw, dict) else b_raw).strip()
+            if not b_text or _is_duplicate_bullet(b_text, all_seen_bullets):
+                if b_text:
+                    deduped_count += 1
+                continue
+            all_seen_bullets.append(b_text)
+            target["bullets"].append(
+                {
+                    "id": str(b_raw.get("id")) if isinstance(b_raw, dict) and b_raw.get("id") else f"{pid}_xyz{b_idx + 1}",
+                    "text": b_text,
+                    "tags": list(b_raw.get("tags") or []) if isinstance(b_raw, dict) else [],
+                    "metrics": re.findall(r"\d+(?:\.\d+)?%?", b_text)[:5],
+                    "tools": list(b_raw.get("tools") or []) if isinstance(b_raw, dict) else [],
+                }
+            )
+        for sk in ep.get("skills_demonstrated") or []:
+            raw_skills.append((str(sk), "General"))
 
     # Deduplicate skills and bind evidence to projects whose bullets mention them
     skills_out: list[dict[str, Any]] = []

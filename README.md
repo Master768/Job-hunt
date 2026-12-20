@@ -52,9 +52,9 @@ Clone the repo directly into your target folder (note the trailing `.` so all fi
 ```powershell
 git clone https://github.com/Master768/Job-hunt.git .
 ```
-1. **Auto-Recognized Persona**: Root [AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md), and [.agents/skills/jobpilot/SKILL.md](.agents/skills/jobpilot/SKILL.md) automatically configure **JobPilot** on open. It detects the `Alex Rivera` sample `master_resume.yaml` and asks for your real resume(s) first.
-2. **Local MCP Server**: [.mcp.json](.mcp.json) registers `jobpilot.mcp_server` locally. Your IDE chat model parses JDs into `ParsedJD` JSON (`parsed_jd_json`) with no external API keys, or falls back to `ZeroKeyLLM` + deterministic trigram embeddings.
-3. **Multi-Resume Ingestion**: Share 1+ existing resumes (`.pdf`, `.tex`, `.md`, `.txt`, `.yaml`) in chat to deduplicate bullets and build `master_resume.yaml` via `ingest_resume` (unbacked skills are flagged `needs_evidence: true`).
+1. **Auto-Recognized Persona**: Root [AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md), and [.agents/skills/jobpilot/SKILL.md](.agents/skills/jobpilot/SKILL.md) automatically configure **JobPilot** on open. It detects the `Alex Rivera` sample `master_resume.yaml` and asks for your real details, projects, and results first.
+2. **GitHub & Multi-Resume Onboarding + Google XYZ Bullets**: Share 1+ resumes (`.pdf`, `.tex`, `.md`, `.txt`), describe your projects & results, or paste a GitHub profile/repo URL (`read_github_projects` reads all `README.md` files or only the repos you select). JobPilot drafts **Google XYZ** bullets (*Accomplished X as measured by Y, by doing Z*), deduplicates overlaps, and builds `master_resume.yaml` via `ingest_resume`.
+3. **Fast Local MCP Server**: [.mcp.json](.mcp.json) registers `jobpilot.mcp_server` locally using fast deterministic trigram embeddings by default (no slow PyTorch model load) and in-chat `parsed_jd_json` parsing with no external API keys.
 4. **Paste JD → Verified 1-Page PDF**: Paste any JD in chat to get an `apply` / `tailor first` / `skip` verdict and a verified 1-page ATS-safe PDF (with human confirmation at Gate A & Gate B).
 
 ### Windows (Local Development)
