@@ -20,7 +20,7 @@ st.set_page_config(page_title="JobPilot", layout="wide")
 st.title("JobPilot — Resume Evaluator, Tailor & Tracker")
 
 master_path = Path(st.sidebar.text_input("Master Resume YAML", value="master_resume.yaml"))
-base_tex_path = Path(st.sidebar.text_input("Base LaTeX Resume", value="Ravindran_resume.tex"))
+base_tex_path = Path(st.sidebar.text_input("Base LaTeX Resume", value="sample_resume.tex"))
 tracker_path = Path(st.sidebar.text_input("Tracker Excel", value="outputs/applications.xlsx"))
 
 tab_eval, tab_tracker = st.tabs(["Evaluate & Tailor", "Application Tracker"])

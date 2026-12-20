@@ -44,7 +44,7 @@ Clone the repo and open it in **Antigravity, Claude Code, Cowork, Codex, or Curs
    ```
 2. **LaTeX (`pdflatex` or `tectonic`)**:
    - Install **MiKTeX** (`winget install MiKTeX.MiKTeX`) or **Tectonic** (`winget install Tectonic.Tectonic`).
-   - Run `pdflatex --enable-installer -interaction=nonstopmode Ravindran_resume.tex` once so MiKTeX installs `cmap`, `mathptmx`, `geometry`, `enumitem`, and `hyperref`.
+   - Run `pdflatex --enable-installer -interaction=nonstopmode sample_resume.tex` once so MiKTeX installs `cmap`, `mathptmx`, `geometry`, `enumitem`, and `hyperref`.
 3. **LLM API Key** (for live LLM mode; optional for offline tests/demo):
    ```powershell
    $env:OPENAI_API_KEY = "sk-..."

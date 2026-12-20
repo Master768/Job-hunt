@@ -1,24 +1,24 @@
 # master_resume.yaml
-# Source: Ravindran_resume.tex (current version). Bullet text is copied from the resume.
+# Source: sample_resume.tex (demonstration sample). Bullet text is copied from the sample resume.
 # Tags, ids and evidence links were added to support selection by the agents.
 # RULES FOR THE AGENTS: never add a skill, number, tool or claim that is not in this file.
 # Items marked "needs_evidence: true" or "TODO" must be resolved by the owner before use.
 
 profile:
-  name: Ravindran A
-  email: ravindran1245@outlook.com
-  phone: "+91 8217561571"
+  name: Alex Rivera
+  email: alex.rivera@example.com
+  phone: "+1 (555) 010-1234"
   links:
-    linkedin: https://www.linkedin.com/in/ravindran-a-892377248
-    github: https://github.com/Master768/
-    portfolio: https://portfolio-3lae.netlify.app/
+    linkedin: https://www.linkedin.com/in/alex-rivera-demo
+    github: https://github.com/example/alex-rivera
+    portfolio: https://alex-rivera.example.com/
   title_options:
     - AI/ML Engineer
     # TODO: add other titles you are comfortable using, e.g. "AI Evaluation Engineer", "Data Scientist"
 
 summary_facts:   # the ONLY facts the summary agent may use
   - id: f_education
-    text: "M.Sc. Data Science student at VIT, graduating May 2027"
+    text: "M.Sc. Data Science student at State University of Technology, graduating May 2027"
     tags: [education, student]
   - id: f_hybrid_rag
     text: "built a hybrid RAG system with Qdrant dense+BM25 retrieval, RRF fusion, and CrossEncoder reranking"
@@ -40,18 +40,18 @@ summary_facts:   # the ONLY facts the summary agent may use
     tags: [agents, langgraph, pydantic, litellm, testing]
 
 education:
-  - id: vit
-    institution: Vellore Institute of Technology
+  - id: state_tech
+    institution: State University of Technology
     degree: Master of Science in Data Science
-    cgpa: "7.66"
+    cgpa: "3.85"
     dates: "Jun 2025 - May 2027"
-    location: Chennai, India
-  - id: nrupathunga
-    institution: Nrupathunga University
+    location: Metro City
+  - id: metro_inst
+    institution: Metro Institute of Computing
     degree: Bachelor of Computer Applications
-    cgpa: "8.30"
+    cgpa: "3.90"
     dates: "Oct 2021 - Aug 2024"
-    location: Bangalore, India
+    location: Metro City
 
 projects:
   - id: personal_rag

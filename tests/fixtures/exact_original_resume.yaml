@@ -1,11 +1,11 @@
 profile:
-  name: Ravindran A
-  email: ravindran1245@outlook.com
-  phone: "+91 8217561571"
+  name: Alex Rivera
+  email: alex.rivera@example.com
+  phone: "+1 (555) 010-1234"
   links:
-    linkedin: https://www.linkedin.com/in/ravindran-a-892377248
-    github: https://github.com/Master768/
-    portfolio: https://portfolio-3lae.netlify.app/
+    linkedin: https://www.linkedin.com/in/alex-rivera-demo
+    github: https://github.com/example/alex-rivera
+    portfolio: https://alex-rivera.example.com/
   title_options:
     - AI/ML Engineer
 
@@ -14,18 +14,18 @@ summary_facts:
     text: "AI/ML Engineer and M.Sc. Data Science student (VIT, graduating May 2027) who has built hybrid Retrieval-Augmented Generation (RAG) systems, machine learning models, and end-to-end data pipelines. Built retrieval pipelines combining dense and BM25 search, rank fusion, and cross-encoder reranking on Qdrant, served through secured FastAPI backends. Built predictive and explainable ML models for behavioral analytics. Seeking AI/ML engineering roles."
 
 education:
-  - id: vit
-    institution: Vellore Institute of Technology
+  - id: state_tech
+    institution: State University of Technology
     degree: Master of Science in Data Science
-    cgpa: "7.66"
+    cgpa: "3.85"
     dates: "Jun 2025 - May 2027"
-    location: Chennai, India
-  - id: nrupathunga
-    institution: Nrupathunga University
+    location: Metro City
+  - id: metro_inst
+    institution: Metro Institute of Computing
     degree: Bachelor of Computer Applications
-    cgpa: "8.30"
+    cgpa: "3.90"
     dates: "Oct 2021 - Aug 2024"
-    location: Bangalore, India
+    location: Metro City
 
 projects:
   - id: personal_rag

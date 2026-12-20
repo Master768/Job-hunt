@@ -44,7 +44,7 @@ def _get_tracker() -> ExcelApplicationTracker:
 
 class TailorRequest(BaseModel):
     master_resume_path: str = "master_resume.yaml"
-    base_tex_path: str = "Ravindran_resume.tex"
+    base_tex_path: str = "sample_resume.tex"
     jd_text: str | None = None
     jd_url: str | None = None
     company: str = "company"

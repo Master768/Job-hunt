@@ -16,12 +16,12 @@ from jobpilot.core.master_resume import MasterResume, load_master_resume
 
 ROOT = Path(__file__).resolve().parents[1]
 MASTER_PATH = ROOT / "master_resume.yaml"
-ORIG_TEX_PATH = ROOT / "Ravindran_resume.tex"
+ORIG_TEX_PATH = ROOT / "sample_resume.tex"
 
 
 def test_load_master_resume_validates_successfully() -> None:
     master = load_master_resume(MASTER_PATH)
-    assert master.profile.name == "Ravindran A"
+    assert master.profile.name == "Alex Rivera"
     assert len(master.projects) == 3
     assert len(master.summary_facts) == 6
     assert master.selection_config.top_projects == 3
@@ -85,7 +85,7 @@ def test_render_resume_tex_preserves_layout_and_excludes_unproven_skills() -> No
     assert r"\documentclass[10pt]{article}" in rendered
     assert r"\VAR{" not in rendered
     assert r"\BLOCK{" not in rendered
-    assert "Ravindran A" in rendered
+    assert "Alex Rivera" in rendered
     assert "Personal Memory Hybrid RAG System" in rendered
     assert "Retrieval-Augmented Generation (RAG)" in rendered
     # Skills with needs_evidence: true must NOT appear in rendered skills

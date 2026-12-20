@@ -206,7 +206,7 @@ def render_and_package(
         )
     sel_report_path.write_text(sel_md, encoding="utf-8")
 
-    # Save unified diff against base Ravindran_resume.tex
+    # Save unified diff against base sample_resume.tex
     diff_path = out_dir / "diff.txt"
     base_lines = base_tex_path.read_text(encoding="utf-8").splitlines()
     new_lines = tex_source.splitlines()

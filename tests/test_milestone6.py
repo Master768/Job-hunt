@@ -20,7 +20,7 @@ from jobpilot.core.master_resume import load_master_resume
 
 ROOT = Path(__file__).resolve().parents[1]
 MASTER_PATH = ROOT / "master_resume.yaml"
-BASE_TEX_PATH = ROOT / "Ravindran_resume.tex"
+BASE_TEX_PATH = ROOT / "sample_resume.tex"
 
 
 def test_excel_tracker_idempotent_upsert_and_status_update(tmp_path: Path) -> None:
@@ -65,7 +65,7 @@ def test_draft_outreach_uses_master_facts_and_never_sends() -> None:
 
     draft = draft_outreach(master, jd, sel, kind="cover_note")
     assert draft.draft_only is True
-    assert "Ravindran A" in draft.body
+    assert "Alex Rivera" in draft.body
     assert len(draft.facts_used) >= 1
 
 

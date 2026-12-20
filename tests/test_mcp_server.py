@@ -9,7 +9,7 @@ from jobpilot.core.loaders import load_resume
 
 ROOT = Path(__file__).resolve().parents[1]
 MASTER_PATH = ROOT / "master_resume.yaml"
-BASE_TEX_PATH = ROOT / "Ravindran_resume.tex"
+BASE_TEX_PATH = ROOT / "sample_resume.tex"
 
 
 def test_mcp_server_registers_all_7_tools() -> None:

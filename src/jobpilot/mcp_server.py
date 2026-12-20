@@ -117,7 +117,7 @@ def render_resume(
     master_resume_path: str,
     jd_text_or_url: str,
     company: str = "company",
-    base_tex_path: str = "Ravindran_resume.tex",
+    base_tex_path: str = "sample_resume.tex",
     outputs_root: str = "outputs",
     rephrase: bool = False,
     parsed_jd_json: dict[str, Any] | None = None,

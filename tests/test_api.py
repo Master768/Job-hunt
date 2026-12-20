@@ -11,7 +11,7 @@ from jobpilot.core.loaders import load_resume
 
 ROOT = Path(__file__).resolve().parents[1]
 MASTER_PATH = ROOT / "master_resume.yaml"
-BASE_TEX_PATH = ROOT / "Ravindran_resume.tex"
+BASE_TEX_PATH = ROOT / "sample_resume.tex"
 
 
 def test_api_endpoints_end_to_end(tmp_path: Path, monkeypatch) -> None:

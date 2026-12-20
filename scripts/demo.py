@@ -46,7 +46,7 @@ def main() -> int:
     artifacts = render_and_package(
         master=master,
         master_resume_path=args.resume,
-        base_tex_path=Path("Ravindran_resume.tex"),
+        base_tex_path=Path("sample_resume.tex"),
         jd_text=jd_text,
         selection=selection,
         company=args.company,
