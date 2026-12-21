@@ -25,6 +25,7 @@ from jobpilot.core.llm.zero_key import ZeroKeyLLM, has_external_llm_key, trigram
 from jobpilot.core.loaders import load_jd_text, load_resume
 from jobpilot.core.master_resume import load_master_resume
 from jobpilot.core.schemas import ParsedJD
+from jobpilot.doctor import run_doctor as _run_doctor
 
 mcp = MCPServer("jobpilot")
 
@@ -155,6 +156,7 @@ def render_resume(
         outputs_root=Path(outputs_root),
         llm=llm,
         semantic_matcher=_get_sem(),
+        parsed_jd=parsed_jd,
     )
     return artifacts.model_dump(mode="json")
 
@@ -188,6 +190,12 @@ def ingest_resume(
         user_profile=user_profile,
         extra_projects=extra_projects,
     )
+
+
+@mcp.tool()
+def doctor(project_root: str | None = None) -> dict[str, Any]:
+    """Preflight check for pdflatex, pypdf, .mcp.json Python env, and master_resume.yaml."""
+    return _run_doctor(Path(project_root) if project_root else None)
 
 
 @mcp.tool()

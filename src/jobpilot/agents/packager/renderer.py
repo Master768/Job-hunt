@@ -24,6 +24,7 @@ from jobpilot.agents.strategist.selector import (
 from jobpilot.core.config import load_scoring_config
 from jobpilot.core.llm.client import LLMClient
 from jobpilot.core.master_resume import MasterResume
+from jobpilot.core.schemas import ParsedJD
 
 
 class RenderArtifacts(BaseModel):
@@ -157,6 +158,7 @@ def render_and_package(
     semantic_matcher: SemanticMatcher | None = None,
     verify: bool = True,
     docker_fallback: bool = False,
+    parsed_jd: ParsedJD | None = None,
 ) -> RenderArtifacts:
     """Verify, render to LaTeX/PDF, enforce 1-page limit, and write all Milestone 5 artifacts."""
     if verify:
@@ -235,12 +237,14 @@ def render_and_package(
         jd_source=jd_text,
         llm=llm,
         semantic_matcher=semantic_matcher,
+        parsed_jd=parsed_jd,
     )
     after_eval = evaluate_resume_vs_jd(
         resume_source=tex_path,
         jd_source=jd_text,
         llm=llm,
         semantic_matcher=semantic_matcher,
+        parsed_jd=parsed_jd,
     )
 
     ba_lines = [

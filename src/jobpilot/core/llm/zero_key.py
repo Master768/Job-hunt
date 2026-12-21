@@ -3,13 +3,13 @@
 import hashlib
 import os
 import re
-from typing import TypeVar
+from typing import Any, TypeVar
 
 import numpy as np
 from pydantic import BaseModel
 
 from jobpilot.core.normalizer import SkillNormalizer
-from jobpilot.core.schemas import EvidenceVerdict, ParsedJD
+from jobpilot.core.schemas import LLMEvidenceOutput, ParsedJD
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -56,8 +56,10 @@ class ZeroKeyLLM:
     ) -> T:
         if response_model is ParsedJD:
             return self._parse_jd(user_prompt)  # type: ignore[return-value]
-        if response_model is EvidenceVerdict:
+        if response_model is LLMEvidenceOutput:
             return self._judge_evidence(user_prompt)  # type: ignore[return-value]
+        if response_model.__name__ == "_LLMDriftOutput":
+            return response_model(has_drift=False, reason="Zero-key: programmatic check passed")
         raise ValueError(f"ZeroKeyLLM does not support response_model={response_model}")
 
     def _parse_jd(self, jd_text: str) -> ParsedJD:
@@ -132,23 +134,56 @@ class ZeroKeyLLM:
             keywords=list(dict.fromkeys([*must_have, *nice_to_have])),
         )
 
-    def _judge_evidence(self, user_prompt: str) -> EvidenceVerdict:
-        m = re.search(r"Requirement:\s*(.+)", user_prompt)
+    def _judge_evidence(self, user_prompt: str) -> Any:
+        m = re.search(r"Requirement(?:\s*\([^)]+\))?:\s*(.+)", user_prompt)
         req = m.group(1).strip() if m else ""
         if not self.resume_text or not req:
-            return EvidenceVerdict(requirement=req, supported=False, evidence_quote="", reasoning="Zero-key: no quote match")
+            return LLMEvidenceOutput(
+                status="unsupported",
+                supported=False,
+                evidence_quote="",
+                reasoning="Zero-key: no quote match",
+            )
 
         tokens = [t for t in re.split(r"[^a-zA-Z0-9+#.]+", req.lower()) if len(t) > 1]
-        for line in self.resume_text.splitlines():
-            clean = line.strip()
-            if len(clean) < 12:
+        req_low = req.lower()
+
+        best_bullet: tuple[int, str] | None = None
+        best_other: tuple[int, str] | None = None
+
+        for raw_line in self.resume_text.splitlines():
+            clean = raw_line.strip()
+            if len(clean) < 12 or clean.startswith("#"):
                 continue
             low = clean.lower()
-            if req.lower() in low or (tokens and sum(t in low for t in tokens) >= max(1, (len(tokens) + 1) // 2)):
-                return EvidenceVerdict(
-                    requirement=req,
-                    supported=True,
-                    evidence_quote=clean[:180],
-                    reasoning="Zero-key exact/token substring match",
-                )
-        return EvidenceVerdict(requirement=req, supported=False, evidence_quote="", reasoning="Zero-key: no exact substring match")
+            is_skill_list = low.startswith(("skills:", "- {name:", "\\skillitem"))
+            is_bullet = (
+                clean.startswith(("- ", "* ", "• ", "\\item ", "text:"))
+                and not is_skill_list
+            )
+            exact = 1 if req_low in low else 0
+            tok_hits = sum(1 for t in tokens if t in low)
+            if not exact and (not tokens or tok_hits < max(1, (len(tokens) + 1) // 2)):
+                continue
+
+            score = exact * 100 + tok_hits
+            if is_bullet:
+                if best_bullet is None or score > best_bullet[0]:
+                    best_bullet = (score, clean)
+            elif not is_skill_list and (best_other is None or score > best_other[0]):
+                best_other = (score, clean)
+
+        chosen = best_bullet or best_other
+        if chosen is not None:
+            return LLMEvidenceOutput(
+                status="supported",
+                supported=True,
+                evidence_quote=chosen[1][:180],
+                reasoning="Zero-key project bullet match",
+            )
+        return LLMEvidenceOutput(
+            status="unsupported",
+            supported=False,
+            evidence_quote="",
+            reasoning="Zero-key: no project bullet match",
+        )

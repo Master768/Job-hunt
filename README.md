@@ -77,6 +77,9 @@ git clone https://github.com/Master768/Job-hunt.git .
 ## Usage
 
 ```powershell
+# Preflight check (pdflatex, pypdf, .mcp.json, master_resume.yaml)
+.venv\Scripts\python.exe -m jobpilot.doctor
+
 # Evaluate resume vs JD via CLI
 .venv\Scripts\python.exe -m jobpilot.evaluate --resume master_resume.yaml --jd path/to/jd.txt
 

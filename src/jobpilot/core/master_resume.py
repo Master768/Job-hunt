@@ -94,7 +94,7 @@ class AchievementEntry(BaseModel):
 
 class BulletsPerProject(BaseModel):
     first: int = Field(default=4, ge=1)
-    others: int = Field(default=3, ge=1)
+    others: int = Field(default=4, ge=1)
 
 
 class SelectionConfig(BaseModel):

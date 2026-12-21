@@ -36,6 +36,34 @@ def _slug(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "_", text.lower()).strip("_") or "item"
 
 
+_SKILL_EVIDENCE_ALIASES: dict[str, set[str]] = {
+    "shap": {"treeshap", "shap"},
+    "explainable ai": {"xai", "explainability", "treeshap", "shap"},
+    "retrieval-augmented generation (rag)": {"rag", "hybrid rag"},
+    "hybrid retrieval (dense + bm25)": {"dense+bm25", "bm25", "hybrid retrieval"},
+    "rrf fusion": {"rrf", "reciprocal rank fusion"},
+    "crossencoder reranking": {"crossencoder", "reranking", "reranked"},
+    "retrieval evaluation": {"retrieval/answer accuracy", "temporal benchmarks", "queries"},
+    "k-means clustering": {"k-means", "kmeans"},
+    "model evaluation": {"rmse", "macro f1", "r²", "r^2", "accuracy", "holdout"},
+    "data pipelines": {"pipeline", "pipelines", "etl", "parquet"},
+    "prompt engineering": {"prompting", "prompts"},
+    "rest apis": {"fastapi", "rest", "api"},
+}
+
+
+def _short_clause(text: str, max_len: int = 105) -> str:
+    """Shorten a bullet or fact into a crisp single-clause summary phrase."""
+    clean = re.sub(r"\s+", " ", text.strip().rstrip("."))
+    for sep in (";", " — ", " -- ", ", achieving ", ", surfacing ", " using "):
+        if sep in clean and len(clean.split(sep, 1)[0]) >= 25:
+            clean = clean.split(sep, 1)[0].strip()
+            break
+    if len(clean) > max_len:
+        clean = clean[: max_len - 3].rsplit(" ", 1)[0].rstrip(",;:") + "..."
+    return clean
+
+
 def _read_source_text(source: str) -> tuple[str, Path | None]:
     p = Path(source)
     if p.exists() and p.is_file():
@@ -202,6 +230,22 @@ def ingest_resumes(
     deduped_count = 0
     raw_skills: list[tuple[str, str]] = []
 
+    # Prepend user-supplied categorized skills so their exact category names take precedence
+    if user_profile and user_profile.get("skills"):
+        u_skills = user_profile["skills"]
+        if isinstance(u_skills, dict):
+            for cat, names in u_skills.items():
+                for nm in names or []:
+                    raw_skills.append((str(nm), str(cat)))
+        elif isinstance(u_skills, list):
+            for item in u_skills:
+                if isinstance(item, dict) and item.get("name"):
+                    raw_skills.append((str(item["name"]), str(item.get("category") or "General")))
+                elif isinstance(item, str):
+                    raw_skills.append((item, "General"))
+
+    source_bullet_sets: list[tuple[str, list[str]]] = []
+
     for idx, src in enumerate(src_list):
         raw_text, path = _read_source_text(src)
         if path and path.suffix.lower() in {".yaml", ".yml"}:
@@ -276,11 +320,14 @@ def ingest_resumes(
             projects.append(p_dict)
         target = proj_by_id[proj_id]
 
+        src_label = path.name if path else f"source_{idx + 1}"
+        src_bullets_added: list[str] = []
         for b_idx, b_text in enumerate(bullets_text):
             if _is_duplicate_bullet(b_text, all_seen_bullets):
                 deduped_count += 1
                 continue
             all_seen_bullets.append(b_text)
+            src_bullets_added.append(b_text)
             target["bullets"].append(
                 {
                     "id": f"{proj_id}_b{b_idx + 1}",
@@ -290,6 +337,8 @@ def ingest_resumes(
                     "tools": [],
                 }
             )
+        if src_bullets_added:
+            source_bullet_sets.append((src_label, src_bullets_added))
 
         for sk_name in candidate_skills:
             raw_skills.append((sk_name, "General"))
@@ -380,10 +429,17 @@ def ingest_resumes(
         if not sk_norm or sk_norm in seen_skill_norms:
             continue
         seen_skill_norms.add(sk_norm)
-        aliases = norm.aliases_for(sk_name) | {sk_name.lower()}
+        aliases = (
+            norm.aliases_for(sk_name)
+            | {sk_name.lower(), sk_norm}
+            | _SKILL_EVIDENCE_ALIASES.get(sk_name.lower(), set())
+            | _SKILL_EVIDENCE_ALIASES.get(sk_norm, set())
+        )
         evidence: list[str] = []
         for p in projects:
-            p_text = " ".join(b["text"] for b in p["bullets"]).lower()
+            p_text = " ".join(
+                [*(b["text"] for b in p["bullets"]), *(p.get("skills_demonstrated") or [])]
+            ).lower()
             if any(re.search(rf"(?i)(?<!\w){re.escape(a)}(?!\w)", p_text) for a in aliases if len(a) > 1):
                 evidence.append(p["id"])
 
@@ -398,6 +454,27 @@ def ingest_resumes(
             needs_evidence_skills.append(sk_name)
         skills_out.append(entry)
 
+    # Auto-generate crisp 1-clause summary_facts fallback (~3-line summary) if none exist
+    if not summary_facts:
+        if education:
+            ed0 = education[0]
+            summary_facts.append(
+                {
+                    "id": "f_education",
+                    "text": _short_clause(f"{ed0.get('degree', '')} at {ed0.get('institution', '')}"),
+                    "tags": ["education"],
+                }
+            )
+        for p in projects[:3]:
+            if p.get("bullets"):
+                summary_facts.append(
+                    {
+                        "id": f"f_{p['id']}",
+                        "text": _short_clause(p["bullets"][0]["text"]),
+                        "tags": list(p.get("tags") or [])[:4],
+                    }
+                )
+
     master_dict: dict[str, Any] = {
         "profile": profile,
         "summary_facts": summary_facts,
@@ -408,7 +485,7 @@ def ingest_resumes(
         "achievements": achievements,
         "selection_config": {
             "top_projects": 3,
-            "bullets_per_project": {"first": 4, "others": 3},
+            "bullets_per_project": {"first": 4, "others": 4},
             "max_skills_per_category": 8,
             "max_certifications": 3,
             "max_achievements": 3,
@@ -424,6 +501,12 @@ def ingest_resumes(
         out_p.write_text(yaml_text, encoding="utf-8")
         written_path = str(out_p)
 
+    source_only_bullets = (
+        {label: blts for label, blts in source_bullet_sets}
+        if len(source_bullet_sets) > 1
+        else {}
+    )
+
     return {
         "written_path": written_path,
         "requires_confirmation": not (confirm_write and bool(output_path)),
@@ -432,5 +515,6 @@ def ingest_resumes(
         "bullets_deduplicated": deduped_count,
         "skills_verified": len(skills_out) - len(needs_evidence_skills),
         "needs_evidence_skills": needs_evidence_skills,
+        "source_only_bullets": source_only_bullets,
         "master_resume_yaml": yaml_text,
     }
