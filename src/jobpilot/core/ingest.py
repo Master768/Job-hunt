@@ -1,6 +1,7 @@
 """Multi-resume ingestion & deduplication into a grounded master_resume.yaml draft."""
 
 import re
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
@@ -49,19 +50,33 @@ _SKILL_EVIDENCE_ALIASES: dict[str, set[str]] = {
     "data pipelines": {"pipeline", "pipelines", "etl", "parquet"},
     "prompt engineering": {"prompting", "prompts"},
     "rest apis": {"fastapi", "rest", "api"},
+    "machine learning": {"ml", "machine learning"},
+    "ml": {"ml", "machine learning"},
+    "llms": {"llm", "llms", "large language model", "large language models"},
+    "llm": {"llm", "llms", "large language model", "large language models"},
+    "nlp": {"nlp", "natural language processing"},
+    "natural language processing": {"nlp", "natural language processing"},
+    "etl": {"etl", "extract transform load", "parquet", "data pipeline"},
+    "multi-agent systems": {"multi-agent", "multi-agent systems", "agent personas", "8 agent personas", "agents"},
 }
 
 
-def _short_clause(text: str, max_len: int = 105) -> str:
-    """Shorten a bullet or fact into a crisp single-clause summary phrase."""
+_DANGLING_WORDS = {"a", "an", "the", "by", "with", "using", "of", "for", "and", "or", "to", "in", "on"}
+
+
+def _short_clause(text: str, max_len: int = 120) -> str:
+    """Shorten a bullet or fact at a clean clause/word boundary without dangling articles."""
     clean = re.sub(r"\s+", " ", text.strip().rstrip("."))
     for sep in (";", " — ", " -- ", ", achieving ", ", surfacing ", " using "):
         if sep in clean and len(clean.split(sep, 1)[0]) >= 25:
             clean = clean.split(sep, 1)[0].strip()
             break
     if len(clean) > max_len:
-        clean = clean[: max_len - 3].rsplit(" ", 1)[0].rstrip(",;:") + "..."
-    return clean
+        clean = clean[:max_len].rsplit(" ", 1)[0].rstrip(",;:")
+    words = clean.split()
+    while len(words) > 3 and words[-1].lower().rstrip(",;:") in _DANGLING_WORDS:
+        words.pop()
+    return " ".join(words).rstrip(",;:")
 
 
 def _read_source_text(source: str) -> tuple[str, Path | None]:
@@ -172,18 +187,29 @@ def fetch_github_readmes(
                     api_url = f"https://api.github.com/users/{owner}/repos?per_page=30&sort=updated"
                     resp = client.get(api_url, headers={"Accept": "application/vnd.github+json"})
                     if resp.status_code == 200:
-                        for repo_meta in resp.json():
-                            if repo_meta.get("fork"):
-                                continue
-                            repo_name = str(repo_meta.get("name", ""))
-                            if not repo_name or (wanted and repo_name.lower() not in wanted):
-                                continue
-                            text = _fetch_raw_github_readme(client, owner, repo_name)
-                            if text:
-                                item = _extract_readme_highlights(text, repo_name)
-                                item["id"] = _slug(repo_name)
-                                item["source"] = repo_meta.get("html_url", f"https://github.com/{owner}/{repo_name}")
-                                results.append(item)
+                        repo_metas = [
+                            rm
+                            for rm in resp.json()
+                            if not rm.get("fork")
+                            and rm.get("name")
+                            and (not wanted or str(rm["name"]).lower() in wanted)
+                        ]
+
+                        def _pull(rm: dict[str, Any], gh_owner: str = owner) -> dict[str, Any] | None:
+                            r_name = str(rm["name"])
+                            with httpx.Client(timeout=15.0, follow_redirects=True) as c:
+                                txt = _fetch_raw_github_readme(c, gh_owner, r_name)
+                            if not txt:
+                                return None
+                            item = _extract_readme_highlights(txt, r_name)
+                            item["id"] = _slug(r_name)
+                            item["source"] = rm.get("html_url", f"https://github.com/{gh_owner}/{r_name}")
+                            return item
+
+                        with ThreadPoolExecutor(max_workers=8) as pool:
+                            for item in pool.map(_pull, repo_metas):
+                                if item is not None:
+                                    results.append(item)
     return results
 
 
@@ -221,6 +247,23 @@ def ingest_resumes(
                 profile[k] = user_profile[k]
 
     summary_facts: list[dict[str, Any]] = []
+    for sf_idx, sf in enumerate((user_profile or {}).get("summary_facts") or []):
+        if isinstance(sf, dict) and sf.get("text"):
+            summary_facts.append(
+                {
+                    "id": str(sf.get("id") or f"f_user_{sf_idx + 1}"),
+                    "text": str(sf["text"]).strip(),
+                    "tags": list(sf.get("tags") or []),
+                }
+            )
+        elif isinstance(sf, str) and sf.strip():
+            summary_facts.append(
+                {
+                    "id": f"f_user_{sf_idx + 1}",
+                    "text": sf.strip(),
+                    "tags": [],
+                }
+            )
     education: list[dict[str, Any]] = list((user_profile or {}).get("education") or [])
     certifications: list[dict[str, Any]] = list((user_profile or {}).get("certifications") or [])
     achievements: list[dict[str, Any]] = list((user_profile or {}).get("achievements") or [])
@@ -437,9 +480,15 @@ def ingest_resumes(
         )
         evidence: list[str] = []
         for p in projects:
-            p_text = " ".join(
-                [*(b["text"] for b in p["bullets"]), *(p.get("skills_demonstrated") or [])]
-            ).lower()
+            p_parts = [
+                *(b["text"] for b in p["bullets"]),
+                *(p.get("tags") or []),
+                *(p.get("skills_demonstrated") or []),
+            ]
+            for b in p["bullets"]:
+                p_parts.extend(b.get("tags") or [])
+                p_parts.extend(b.get("tools") or [])
+            p_text = " ".join(str(x) for x in p_parts).lower()
             if any(re.search(rf"(?i)(?<!\w){re.escape(a)}(?!\w)", p_text) for a in aliases if len(a) > 1):
                 evidence.append(p["id"])
 

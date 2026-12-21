@@ -2,7 +2,7 @@
   "mcpServers": {
     "jobpilot": {
       "command": "uv",
-      "args": ["run", "--no-sync", "python", "-m", "jobpilot.mcp_server"],
+      "args": ["run", "python", "-m", "jobpilot.mcp_server"],
       "env": {
         "PYTHONPATH": "src"
       }

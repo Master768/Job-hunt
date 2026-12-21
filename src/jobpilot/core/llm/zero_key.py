@@ -147,6 +147,18 @@ class ZeroKeyLLM:
 
         tokens = [t for t in re.split(r"[^a-zA-Z0-9+#.]+", req.lower()) if len(t) > 1]
         req_low = req.lower()
+        abbrev_aliases: dict[str, tuple[str, ...]] = {
+            "machine learning": ("machine learning", "ml"),
+            "ml": ("ml", "machine learning"),
+            "llms": ("llms", "llm", "large language model"),
+            "llm": ("llm", "llms", "large language model"),
+            "nlp": ("nlp", "natural language processing"),
+            "natural language processing": ("natural language processing", "nlp"),
+            "rag": ("rag", "retrieval-augmented generation"),
+            "etl": ("etl", "parquet", "data pipeline"),
+            "multi-agent systems": ("multi-agent", "agent personas", "agents"),
+        }
+        search_terms = abbrev_aliases.get(req_low, (req_low,))
 
         best_bullet: tuple[int, str] | None = None
         best_other: tuple[int, str] | None = None
@@ -161,7 +173,9 @@ class ZeroKeyLLM:
                 clean.startswith(("- ", "* ", "• ", "\\item ", "text:"))
                 and not is_skill_list
             )
-            exact = 1 if req_low in low else 0
+            exact = 1 if any(
+                re.search(rf"(?<!\w){re.escape(term)}(?!\w)", low) for term in search_terms
+            ) else 0
             tok_hits = sum(1 for t in tokens if t in low)
             if not exact and (not tokens or tok_hits < max(1, (len(tokens) + 1) // 2)):
                 continue
