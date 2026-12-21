@@ -89,8 +89,9 @@ def select_content(
     jd_text_or_url: str,
     rephrase: bool = False,
     parsed_jd_json: dict[str, Any] | None = None,
+    summary_override: str | None = None,
 ) -> dict[str, Any]:
-    """Select top 3 diverse projects, 4/3/3 bullets, verified skills, and summary_facts summary."""
+    """Select top 3 diverse projects, 4/4/4 bullets, verified skills, and summary_facts summary."""
     m_path = Path(master_resume_path)
     master = load_master_resume(m_path)
     raw_text = load_resume(m_path).raw_text
@@ -105,6 +106,7 @@ def select_content(
         llm=_LLM_OVERRIDE,
         semantic_matcher=_get_sem(),
         rephrase=rephrase,
+        summary_override=summary_override,
     )
     return sel.model_dump()
 
@@ -127,6 +129,7 @@ def render_resume(
     outputs_root: str = "outputs",
     rephrase: bool = False,
     parsed_jd_json: dict[str, Any] | None = None,
+    summary_override: str | None = None,
 ) -> dict[str, Any]:
     """Select, verify, render 1-page LaTeX/PDF, and save all output artifacts."""
     m_path = Path(master_resume_path)
@@ -145,6 +148,7 @@ def render_resume(
         llm=_LLM_OVERRIDE,
         semantic_matcher=_get_sem(),
         rephrase=rephrase,
+        summary_override=summary_override,
     )
     artifacts = render_and_package(
         master=master,
