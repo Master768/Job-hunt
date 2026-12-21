@@ -236,6 +236,25 @@ def _verify_summary_against_facts(summary: str, facts: list[SummaryFact]) -> boo
     return all(num in fact_nums for num in _NUMBER_RE.findall(summary))
 
 
+SUMMARY_SYSTEM_PROMPT = """You are an expert technical recruiter and ATS optimization specialist.
+Write a tailored Professional Summary for a resume using ONLY the candidate's facts provided, aligned to the target role and JD keywords.
+
+Hard Constraints:
+1. Zero Fabrication: Use ONLY skills, tools, degrees, projects, and metrics explicitly present in the candidate facts. Never invent experience, years of work, or missing tools.
+2. No Copy-Paste Fragments: Synthesize achievements into clean, natural prose. Never stitch raw bullets together or leave incomplete clauses.
+3. JD Alignment & Framing: Prioritize experiences and metrics that directly prove the JD's top 3-4 requirements. Omit or reframe details that contradict the JD.
+4. ATS Keyword Integration: Naturally weave in exact high-priority JD keywords ONLY where truthfully supported by the facts.
+5. Format & Length:
+   - Exactly 3 sentences, 50-65 words total.
+   - Single paragraph, plain text only (no bullets, no markdown bolding, no first-person pronouns like "I" or "my").
+   - Complete, grammatically polished sentences; avoid buzzwords ("passionate", "hardworking", "results-driven") and banned phrases ("experienced in", "extensive experience").
+
+Required 3-Sentence Structure:
+- Sentence 1 (Identity + Core Stack): Target role title + degree/education status + core stack matching the JD.
+- Sentence 2 (Strongest Quantified Proof): 1-2 highest-impact, JD-relevant achievements with exact metrics from the facts.
+- Sentence 3 (Breadth + Value Prop): Supporting JD-relevant capabilities showing readiness to contribute."""
+
+
 def _build_summary(
     facts: list[SummaryFact],
     chosen_title: str,
@@ -247,8 +266,11 @@ def _build_summary(
     normalizer: SkillNormalizer,
     sel_cfg: object,
     llm: LLMClient | None,
+    summary_override: str | None = None,
 ) -> tuple[str, list[str]]:
     if not facts:
+        if summary_override and summary_override.strip():
+            return summary_override.strip(), []
         return f"Seeking {parsed_jd.title} roles.", []
 
     fact_texts = [f.text for f in facts]
@@ -269,28 +291,30 @@ def _build_summary(
     ordered_facts = [f for _, f in scored_facts[:4]]
     fact_ids = [f.id for f in ordered_facts]
 
+    if summary_override and summary_override.strip():
+        override_clean = " ".join(summary_override.strip().split())
+        if _verify_summary_against_facts(override_clean, facts):
+            return override_clean, fact_ids
+
     if llm is not None:
         facts_block = "\n".join(f"- [{f.id}] {f.text}" for f in ordered_facts)
-        system_prompt = (
-            "Write a 3-4 sentence professional resume summary combining ONLY the provided facts.\n"
-            "Rules:\n"
-            "- Use active 'built' phrasing.\n"
-            "- NEVER use 'experienced in', 'extensive experience', or 'production'.\n"
-            "- Lead with the most JD-relevant fact and do NOT add any skill, number, or claim."
-        )
+        must_haves = ", ".join(parsed_jd.must_have_skills[:8])
+        nice_haves = ", ".join(parsed_jd.nice_to_have_skills[:6])
         user_prompt = (
             f"Target Role: {parsed_jd.title}\n"
             f"Candidate Title: {chosen_title}\n"
-            f"Facts:\n{facts_block}"
+            f"JD Must-Haves: {must_haves}\n"
+            f"JD Nice-to-Haves: {nice_haves}\n"
+            f"Candidate Facts:\n{facts_block}"
         )
-        res = llm.complete_structured(system_prompt, user_prompt, _LLMSummaryOutput)
-        candidate = res.summary.strip()
+        res = llm.complete_structured(SUMMARY_SYSTEM_PROMPT, user_prompt, _LLMSummaryOutput)
+        candidate = " ".join(res.summary.strip().split())
         if candidate and _verify_summary_against_facts(candidate, ordered_facts):
             return candidate, fact_ids
 
-    # Deterministic 3-4 sentence fallback in "built" voice
+    # Deterministic 3-sentence fallback (~50-65 words)
     sentences: list[str] = []
-    for idx, fact in enumerate(ordered_facts[:4]):
+    for idx, fact in enumerate(ordered_facts[:3]):
         txt = fact.text.strip().rstrip(".")
         if idx == 0:
             if "student" in txt.lower():
@@ -360,6 +384,7 @@ def select_content(
     config: ScoringConfig | None = None,
     rephrase: bool = False,
     adaptive_fit: bool = False,
+    summary_override: str | None = None,
 ) -> SelectionReport:
     """Milestone 3: deterministically score & select top projects, bullets, skills, title, and summary."""
     cfg = config or load_scoring_config()
@@ -558,6 +583,7 @@ def select_content(
         norm,
         sel_cfg,
         llm,
+        summary_override=summary_override,
     )
 
     # Rank certifications & achievements by JD relevance (if user has many, keep most relevant)
