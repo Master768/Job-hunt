@@ -213,7 +213,7 @@ def ingest_resumes(
         "email": "",
         "phone": "",
         "links": {},
-        "title_options": ["Software Engineer"],
+        "title_options": ["Candidate"],
     }
     if user_profile:
         for k in ("name", "email", "phone", "links", "title_options"):
